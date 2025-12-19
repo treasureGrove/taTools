@@ -1,0 +1,25 @@
+/* 初音未来风格按钮 - 霓虹青绿色 */
+
+#customButton_primary {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00F0FF, stop:0.5 #00D9D9, stop:1 #00CED1);
+    color: #0D1117; border: 2px solid #00F0FF; border-radius: 6px; padding: 12px 25px;
+    font-size: 15px; font-weight: bold; letter-spacing: 1px;
+}
+#customButton_primary:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #33F3FF, stop:0.5 #00E5E5, stop:1 #00D9D9); border: 2px solid #33F3FF; }
+#customButton_primary:pressed { background: #00A8AA; border: 2px solid #00A8AA; padding: 13px 24px 11px 26px; }
+
+#customButton_secondary {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FF99CC, stop:0.5 #FF6B9D, stop:1 #FF4D8D);
+    color: white; border: 2px solid rgba(255, 107, 157, 200); border-radius: 6px; padding: 12px 25px;
+    font-size: 15px; font-weight: bold; letter-spacing: 1px;
+}
+#customButton_secondary:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FFB3D9, stop:0.5 #FF85B3, stop:1 #FF6B9D); border: 2px solid #FFB3D9; }
+#customButton_secondary:pressed { background: #FF1A6D; border: 2px solid #FF1A6D; padding: 13px 24px 11px 26px; }
+
+#customButton_accent {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4D94FF, stop:0.5 #336BFF, stop:1 #1A4FFF);
+    color: white; border: 2px solid rgba(77, 148, 255, 200); border-radius: 6px; padding: 12px 25px;
+    font-size: 15px; font-weight: bold; letter-spacing: 1px;
+}
+#customButton_accent:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #66A3FF, stop:0.5 #4D85FF, stop:1 #336BFF); border: 2px solid #66A3FF; }
+#customButton_accent:pressed { background: #0033CC; border: 2px solid #0033CC; padding: 13px 24px 11px 26px; }

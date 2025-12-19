@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="dataGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#00ffcc;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#00d9ff;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="12" width="48" height="40" rx="4" fill="none" stroke="url(#dataGrad)" stroke-width="2"/>
+  <line x1="8" y1="20" x2="56" y2="20" stroke="url(#dataGrad)" stroke-width="2"/>
+  <line x1="20" y1="12" x2="20" y2="52" stroke="url(#dataGrad)" stroke-width="2"/>
+  <circle cx="28" cy="28" r="2" fill="url(#dataGrad)"/>
+  <circle cx="36" cy="28" r="2" fill="url(#dataGrad)"/>
+  <circle cx="44" cy="28" r="2" fill="url(#dataGrad)"/>
+  <circle cx="28" cy="36" r="2" fill="url(#dataGrad)"/>
+  <circle cx="36" cy="36" r="2" fill="url(#dataGrad)"/>
+  <circle cx="44" cy="36" r="2" fill="url(#dataGrad)"/>
+  <circle cx="28" cy="44" r="2" fill="url(#dataGrad)"/>
+  <circle cx="36" cy="44" r="2" fill="url(#dataGrad)"/>
+  <circle cx="44" cy="44" r="2" fill="url(#dataGrad)"/>
+</svg>
