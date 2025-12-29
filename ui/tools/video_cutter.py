@@ -201,6 +201,9 @@ class DropZoneWidget(QFrame):
         
         browse_btn = QPushButton("📁 浏览文件")
         browse_btn.setObjectName("browseButton")
+        browse_btn.setMinimumHeight(40)
+        browse_btn.setMaximumHeight(48)
+        browse_btn.setMinimumWidth(140)
         browse_btn.setCursor(Qt.PointingHandCursor)
         browse_btn.clicked.connect(self.browse_file)
         
@@ -254,8 +257,8 @@ class VideoCutterTool(QWidget):
         
     def setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(15)
+        layout.setContentsMargins(15, 15, 15, 15)
+        layout.setSpacing(10)
         
         # 标题
         title = QLabel("✂️ 视频剪辑工具")
@@ -264,6 +267,7 @@ class VideoCutterTool(QWidget):
         
         # 主分割器（上下分割）
         main_splitter = QSplitter(Qt.Vertical)
+        main_splitter.setObjectName("contentSplitter")
         
         # === 上半部分：预览区域 ===
         preview_container = QWidget()
@@ -290,7 +294,8 @@ class VideoCutterTool(QWidget):
         
         self.play_btn = QPushButton("▶️")
         self.play_btn.setObjectName("playButton")
-        self.play_btn.setFixedSize(50, 40)
+        self.play_btn.setMinimumSize(50, 40)
+        self.play_btn.setMaximumSize(60, 48)
         self.play_btn.clicked.connect(self.toggle_play)
         self.play_btn.setEnabled(False)
         
@@ -344,6 +349,8 @@ class VideoCutterTool(QWidget):
         
         self.set_start_btn = QPushButton("⏮ 设为当前")
         self.set_start_btn.setObjectName("timeButton")
+        self.set_start_btn.setMinimumHeight(38)
+        self.set_start_btn.setMaximumHeight(42)
         self.set_start_btn.clicked.connect(self.set_start_from_player)
         self.set_start_btn.setEnabled(False)
         
@@ -361,6 +368,8 @@ class VideoCutterTool(QWidget):
         
         self.set_end_btn = QPushButton("⏭ 设为当前")
         self.set_end_btn.setObjectName("timeButton")
+        self.set_end_btn.setMinimumHeight(38)
+        self.set_end_btn.setMaximumHeight(42)
         self.set_end_btn.clicked.connect(self.set_end_from_player)
         self.set_end_btn.setEnabled(False)
         
@@ -448,12 +457,16 @@ class VideoCutterTool(QWidget):
         
         self.cut_btn = QPushButton("✂️ 剪切并导出")
         self.cut_btn.setObjectName("convertButton")
+        self.cut_btn.setMinimumHeight(40)
+        self.cut_btn.setMaximumHeight(48)
         self.cut_btn.setCursor(Qt.PointingHandCursor)
         self.cut_btn.clicked.connect(self.cut_video)
         self.cut_btn.setEnabled(False)
         
         self.reset_btn = QPushButton("🔄 重置")
         self.reset_btn.setObjectName("resetButton")
+        self.reset_btn.setMinimumHeight(40)
+        self.reset_btn.setMaximumHeight(48)
         self.reset_btn.setCursor(Qt.PointingHandCursor)
         self.reset_btn.clicked.connect(self.reset)
         

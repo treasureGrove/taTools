@@ -494,6 +494,79 @@ QDialog {
     margin-bottom: 5px;
 }
 
+/* 子设置标签 */
+#subSettingLabel {
+    font-size: 13px;
+    color: #A0E0E0;
+    margin-right: 8px;
+}
+
+/* 设置复选框 */
+#settingCheckbox {
+    color: #E0E0E0;
+    font-size: 14px;
+    spacing: 8px;
+}
+
+#settingCheckbox::indicator {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(0, 217, 217, 150);
+    border-radius: 4px;
+    background: rgba(26, 26, 46, 180);
+}
+
+#settingCheckbox::indicator:hover {
+    border: 2px solid rgba(0, 240, 255, 200);
+    background: rgba(0, 217, 217, 40);
+}
+
+#settingCheckbox::indicator:checked {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 217, 217, 200),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+    border: 2px solid rgba(0, 240, 255, 255);
+}
+
+/* 设置数字输入框 */
+#settingSpinbox {
+    background: rgba(26, 26, 46, 200);
+    color: #E0E0E0;
+    border: 1px solid rgba(0, 217, 217, 100);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+#settingSpinbox:hover {
+    border: 1px solid rgba(0, 240, 255, 150);
+}
+
+#settingSpinbox::up-button, #settingSpinbox::down-button {
+    background: rgba(0, 217, 217, 80);
+    border: none;
+    border-radius: 3px;
+    width: 16px;
+}
+
+#settingSpinbox::up-button:hover, #settingSpinbox::down-button:hover {
+    background: rgba(0, 240, 255, 120);
+}
+
+/* 提示标签 */
+#hintLabel {
+    color: #00F0FF;
+    font-size: 12px;
+    font-style: italic;
+    padding: 8px;
+    background: rgba(0, 217, 217, 20);
+    border-left: 3px solid #00D9D9;
+    border-radius: 4px;
+    margin: 5px 0;
+}
+
 #settingCombo {
     background: rgba(26, 26, 46, 200);
     color: #E0E0E0;
@@ -1190,4 +1263,350 @@ ResizeGrip {
 #toolScrollArea QScrollBar::add-page:vertical,
 #toolScrollArea QScrollBar::sub-page:vertical {
     background: none;
+}
+
+/* ============================================ */
+/* 视频剪辑工具样式 */
+/* ============================================ */
+
+/* 拖拽区域 */
+#dropZone {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(18, 26, 46, 180),
+        stop:1 rgba(26, 31, 58, 200)
+    );
+    border: 2px dashed rgba(0, 230, 230, 120);
+    border-radius: 12px;
+    min-height: 150px;
+    padding: 20px;
+}
+
+#dropZone:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(26, 31, 58, 200),
+        stop:1 rgba(18, 26, 46, 220)
+    );
+    border: 2px dashed rgba(0, 240, 255, 180);
+}
+
+#dropZoneIcon {
+    font-size: 48px;
+    color: rgba(0, 230, 230, 200);
+}
+
+#dropZoneTitle {
+    font-size: 18px;
+    font-weight: bold;
+    color: rgba(0, 230, 230, 255);
+    margin: 10px 0;
+}
+
+#dropZoneSubtitle {
+    font-size: 14px;
+    color: rgba(180, 200, 220, 200);
+}
+
+#browseButton {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 180),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+    color: rgba(10, 14, 26, 255);
+    border: 2px solid rgba(0, 240, 255, 100);
+    border-radius: 8px;
+    padding: 10px 30px;
+    font-size: 14px;
+    font-weight: bold;
+    min-width: 150px;
+}
+
+#browseButton:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 240, 255, 220),
+        stop:1 rgba(0, 255, 255, 240)
+    );
+    border: 2px solid rgba(0, 255, 255, 150);
+}
+
+#browseButton:pressed {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 190, 190, 200),
+        stop:1 rgba(0, 200, 220, 220)
+    );
+}
+
+/* 控制面板 */
+#controlsFrame {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(18, 26, 46, 200),
+        stop:1 rgba(26, 31, 58, 220)
+    );
+    border: 1px solid rgba(0, 230, 230, 80);
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 5px;
+}
+
+#playButton {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 180),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+    color: rgba(10, 14, 26, 255);
+    border: 2px solid rgba(0, 240, 255, 100);
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#playButton:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 240, 255, 220),
+        stop:1 rgba(0, 255, 255, 240)
+    );
+}
+
+#playButton:disabled {
+    background: rgba(60, 60, 80, 150);
+    color: rgba(120, 120, 140, 200);
+    border: 2px solid rgba(80, 80, 100, 100);
+}
+
+#positionSlider {
+    background: transparent;
+}
+
+#positionSlider::groove:horizontal {
+    background: rgba(26, 31, 58, 200);
+    height: 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 230, 230, 80);
+}
+
+#positionSlider::handle:horizontal {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 220),
+        stop:1 rgba(0, 240, 255, 240)
+    );
+    border: 2px solid rgba(0, 255, 255, 180);
+    width: 16px;
+    height: 16px;
+    margin: -6px 0;
+    border-radius: 8px;
+}
+
+#positionSlider::handle:horizontal:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 255, 255, 255),
+        stop:1 rgba(0, 255, 255, 255)
+    );
+    border: 2px solid rgba(0, 255, 255, 255);
+}
+
+#timeLabel {
+    color: rgba(0, 230, 230, 255);
+    font-size: 13px;
+    font-weight: bold;
+    font-family: 'Consolas', 'Monaco', monospace;
+}
+
+#timeButton {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 180, 180, 150),
+        stop:1 rgba(0, 200, 220, 170)
+    );
+    color: rgba(255, 255, 255, 255);
+    border: 1px solid rgba(0, 230, 230, 120);
+    border-radius: 6px;
+    padding: 8px 15px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+#timeButton:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 180),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+    border: 1px solid rgba(0, 240, 255, 150);
+}
+
+#timeButton:disabled {
+    background: rgba(60, 60, 80, 150);
+    color: rgba(120, 120, 140, 200);
+    border: 1px solid rgba(80, 80, 100, 100);
+}
+
+/* 占位页面样式 */
+#placeholderWidget,
+#errorPlaceholderWidget {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(10, 14, 26, 240),
+        stop:1 rgba(26, 31, 58, 240)
+    );
+    border-radius: 12px;
+}
+
+#placeholderIcon {
+    font-size: 72px;
+    padding: 20px;
+}
+
+#placeholderTitle {
+    font-size: 24px;
+    font-weight: bold;
+    color: rgba(0, 230, 230, 255);
+    padding: 20px;
+}
+
+#placeholderInfo {
+    font-size: 16px;
+    color: rgba(180, 200, 220, 200);
+    padding: 10px;
+}
+
+/* ============================================ */
+/* AI对话工具样式 */
+/* ============================================ */
+
+/* 聊天显示区域 */
+#chatDisplay {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(10, 14, 26, 200),
+        stop:1 rgba(18, 26, 46, 220)
+    );
+    border: 2px solid rgba(0, 230, 230, 100);
+    border-radius: 12px;
+    padding: 15px;
+    color: rgba(224, 224, 224, 255);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* 用户输入框 */
+#userInput {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(18, 26, 46, 200),
+        stop:1 rgba(26, 31, 58, 220)
+    );
+    border: 2px solid rgba(0, 230, 230, 100);
+    border-radius: 8px;
+    padding: 10px;
+    color: rgba(224, 224, 224, 255);
+    font-size: 14px;
+}
+
+#userInput:focus {
+    border: 2px solid rgba(0, 240, 255, 180);
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(26, 31, 58, 220),
+        stop:1 rgba(18, 26, 46, 240)
+    );
+}
+
+/* 配置输入框 */
+#configInput,
+#glassInput {
+    background: rgba(26, 31, 58, 200);
+    border: 2px solid rgba(0, 230, 230, 100);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: rgba(224, 224, 224, 255);
+    font-size: 13px;
+}
+
+#configInput:focus,
+#glassInput:focus {
+    border: 2px solid rgba(0, 240, 255, 180);
+    background: rgba(18, 26, 46, 220);
+}
+
+/* 配置对话框 */
+#configDialog {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(10, 14, 26, 240),
+        stop:1 rgba(26, 31, 58, 240)
+    );
+    border: 2px solid rgba(0, 230, 230, 120);
+    border-radius: 12px;
+}
+
+/* 玻璃按钮 */
+#glassButton {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 180, 180, 150),
+        stop:1 rgba(0, 200, 220, 170)
+    );
+    color: rgba(255, 255, 255, 255);
+    border: 1px solid rgba(0, 230, 230, 120);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+#glassButton:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 180),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+    border: 1px solid rgba(0, 240, 255, 150);
+}
+
+#glassButton:pressed {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 150, 150, 180),
+        stop:1 rgba(0, 170, 190, 200)
+    );
+}
+
+/* 对话框按钮 */
+#dialogButtons QPushButton {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 180, 180, 150),
+        stop:1 rgba(0, 200, 220, 170)
+    );
+    color: rgba(255, 255, 255, 255);
+    border: 1px solid rgba(0, 230, 230, 120);
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: bold;
+    min-width: 80px;
+}
+
+#dialogButtons QPushButton:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 217, 217, 180),
+        stop:1 rgba(0, 240, 255, 200)
+    );
+}
+
+/* 提示标签样式 */
+#settingHint {
+    color: rgba(0, 217, 217, 255);
+    font-size: 12px;
+    padding: 5px;
 }

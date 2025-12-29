@@ -38,6 +38,7 @@ class HomePage(QWidget):
         tool_layout.setSpacing(30)
         
         # 添加各个分类的工具
+        tool_layout.addWidget(self.create_ai_tools())
         tool_layout.addWidget(self.create_audio_tools())
         tool_layout.addWidget(self.create_video_tools())
         tool_layout.addWidget(self.create_data_tools())
@@ -65,7 +66,7 @@ class HomePage(QWidget):
         subtitle.setAlignment(Qt.AlignCenter)
         
         # 版本和统计
-        stats = QLabel("📦 15+ 工具  |  ⭐ 持续更新  |  🎵 开源免费")
+        stats = QLabel("📦 11个工具  |  ⭐ 3个已上线  |  🎵 开源免费")
         stats.setObjectName("bannerStats")
         stats.setAlignment(Qt.AlignCenter)
         
@@ -100,6 +101,24 @@ class HomePage(QWidget):
         layout.addWidget(category)
         
         return frame
+    
+    def create_ai_tools(self):
+        """创建AI工具"""
+        tools = [
+            {
+                'id': 'ai_chat',
+                'icon': '🤖',
+                'name': 'AI对话助手',
+                'description': '支持智谱GLM等AI模型，免费智能对话'
+            }
+        ]
+        section = ToolCategorySection("AI工具", tools)
+        # 连接工具卡片的点击信号
+        for i in range(section.layout().itemAt(1).layout().count()):
+            widget = section.layout().itemAt(1).layout().itemAt(i).widget()
+            if widget:
+                widget.clicked.connect(self.open_tool)
+        return section
     
     def create_audio_tools(self):
         """创建音频处理工具"""
@@ -139,6 +158,12 @@ class HomePage(QWidget):
                 'icon': '🖼️',
                 'name': '图片格式转换器',
                 'description': '批量转换图片格式，支持拖拽操作'
+            },
+            {
+                'id': 'image_viewer',
+                'icon': '📷',
+                'name': '图片批量预览器',
+                'description': '支持TGA/HDR/EXR等格式，异步加载'
             },
             {
                 'id': 'video_cutter',

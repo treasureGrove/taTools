@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QWidget, QMessageBox
+from PySide6.QtWidgets import QWidget, QMessageBox, QVBoxLayout, QLabel
+from PySide6.QtCore import Qt
 
 class ToolFactory:
     """工具工厂 - 负责创建各种工具实例"""
@@ -15,13 +16,24 @@ class ToolFactory:
             QWidget: 工具组件实例
         """
         tool_map = {
+            # AI工具 - 已实现
+            'ai_chat': ('ui.tools.ai_chat', 'AIChatTool', '🤖 AI对话助手'),
+            
+            # 图片/视频工具 - 已实现
             'image_converter': ('ui.tools.image_converter', 'ImageConverterTool', '🖼️ 图片格式转换器'),
+            'image_viewer': ('ui.tools.image_viewer', 'ImageViewerTool', '📷 图片批量预览器'),
+            'video_cutter': ('ui.tools.video_cutter', 'VideoCutterTool', '✂️ 视频剪辑工具'),
+            
+            # 音频工具 - 待实现
             'audio_converter': (None, None, '🎵 音频格式转换器'),
             'vocal_separator': (None, None, '🎤 人声分离工具'),
             'pitch_adjuster': (None, None, '🎼 音调调整器'),
-            'video_cutter': ('ui.tools.video_cutter', 'VideoCutterTool', '✂️ 视频剪辑工具'),
+            
+            # 视频工具 - 待实现
             'subtitle_generator': (None, None, '💬 字幕生成器'),
             'video_merger': (None, None, '🎬 视频合并器'),
+            
+            # 数据工具 - 待实现
             'csv_analyzer': (None, None, '📊 CSV数据分析'),
             'json_formatter': (None, None, '📝 JSON格式化'),
             'data_cleaner': (None, None, '🧹 数据清洗工具'),
@@ -32,12 +44,9 @@ class ToolFactory:
         
         module_name, class_name, title = tool_map[tool_id]
         
-        # 如果工具尚未实现
+        # 如果工具尚未实现，显示开发中占位页面
         if module_name is None:
-            placeholder = QWidget()
-            placeholder.setWindowTitle(title)
-            # 可以在这里添加"开发中"的占位界面
-            return placeholder
+            return ToolFactory._create_placeholder(title)
         
         # 动态导入工具模块
         try:
@@ -46,18 +55,103 @@ class ToolFactory:
             tool_instance = tool_class()
             tool_instance.setWindowTitle(title)
             return tool_instance
+        except ImportError as e:
+            print(f"导入模块失败 {tool_id}: {e}")
+            return ToolFactory._create_error_placeholder(title, f"模块导入失败: {e}")
         except Exception as e:
             print(f"加载工具失败 {tool_id}: {e}")
-            return None
+            import traceback
+            traceback.print_exc()
+            return ToolFactory._create_error_placeholder(title, f"加载失败: {e}")
+    
+    @staticmethod
+    def _create_placeholder(title):
+        """创建开发中占位页面"""
+        placeholder = QWidget()
+        placeholder.setWindowTitle(title)
+        placeholder.setObjectName("placeholderWidget")
+        
+        layout = QVBoxLayout(placeholder)
+        layout.setAlignment(Qt.AlignCenter)
+        
+        # 图标
+        icon = QLabel("🚧")
+        icon.setObjectName("placeholderIcon")
+        icon.setAlignment(Qt.AlignCenter)
+        icon.setStyleSheet("font-size: 72px;")
+        
+        # 标题
+        title_label = QLabel(title)
+        title_label.setObjectName("placeholderTitle")
+        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #00ffcc; margin: 20px;")
+        
+        # 提示信息
+        info = QLabel("此工具正在开发中\n敬请期待...")
+        info.setObjectName("placeholderInfo")
+        info.setAlignment(Qt.AlignCenter)
+        info.setStyleSheet("font-size: 16px; color: #888888;")
+        
+        layout.addWidget(icon)
+        layout.addWidget(title_label)
+        layout.addWidget(info)
+        
+        return placeholder
+    
+    @staticmethod
+    def _create_error_placeholder(title, error_msg):
+        """创建错误占位页面"""
+        placeholder = QWidget()
+        placeholder.setWindowTitle(title)
+        placeholder.setObjectName("errorPlaceholderWidget")
+        
+        layout = QVBoxLayout(placeholder)
+        layout.setAlignment(Qt.AlignCenter)
+        
+        # 图标
+        icon = QLabel("❌")
+        icon.setAlignment(Qt.AlignCenter)
+        icon.setStyleSheet("font-size: 72px;")
+        
+        # 标题
+        title_label = QLabel(title)
+        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #ff4444; margin: 20px;")
+        
+        # 错误信息
+        error_label = QLabel(f"加载失败:\n{error_msg}")
+        error_label.setAlignment(Qt.AlignCenter)
+        error_label.setWordWrap(True)
+        error_label.setStyleSheet("font-size: 14px; color: #ff8888; padding: 10px;")
+        
+        layout.addWidget(icon)
+        layout.addWidget(title_label)
+        layout.addWidget(error_label)
+        
+        return placeholder
     
     @staticmethod
     def get_tool_info(tool_id):
         """获取工具信息"""
         tool_info = {
+            'ai_chat': {
+                'name': 'AI对话助手',
+                'icon': '🤖',
+                'description': '支持智谱GLM等AI模型，免费对话',
+                'category': 'AI工具',
+                'implemented': True
+            },
             'image_converter': {
                 'name': '图片格式转换器',
                 'icon': '🖼️',
-                'description': '批量转换图片格式，支持拖拽操作',
+                'description': '批量转换图片格式，支持AI高清放大、DDS/TGA格式',
+                'category': '图片/视频处理',
+                'implemented': True
+            },
+            'video_cutter': {
+                'name': '视频剪辑工具',
+                'icon': '✂️',
+                'description': '视频剪辑，支持AI补帧和超分辨率处理',
                 'category': '图片/视频处理',
                 'implemented': True
             },
@@ -68,6 +162,54 @@ class ToolFactory:
                 'category': '音频处理',
                 'implemented': False
             },
-            # 可以继续添加更多工具信息
+            'vocal_separator': {
+                'name': '人声分离工具',
+                'icon': '🎤',
+                'description': '智能分离人声和伴奏，AI技术加持',
+                'category': '音频处理',
+                'implemented': False
+            },
+            'pitch_adjuster': {
+                'name': '音调调整器',
+                'icon': '🎼',
+                'description': '调整音频音高，支持变速不变调',
+                'category': '音频处理',
+                'implemented': False
+            },
+            'subtitle_generator': {
+                'name': '字幕生成器',
+                'icon': '💬',
+                'description': '自动生成字幕，支持多语言识别',
+                'category': '图片/视频处理',
+                'implemented': False
+            },
+            'video_merger': {
+                'name': '视频合并器',
+                'icon': '🎬',
+                'description': '将多个视频无缝合并为一个',
+                'category': '图片/视频处理',
+                'implemented': False
+            },
+            'csv_analyzer': {
+                'name': 'CSV数据分析',
+                'icon': '📊',
+                'description': '快速分析CSV文件，生成可视化报表',
+                'category': '数据分析',
+                'implemented': False
+            },
+            'json_formatter': {
+                'name': 'JSON格式化',
+                'icon': '📝',
+                'description': '美化和验证JSON数据格式',
+                'category': '数据分析',
+                'implemented': False
+            },
+            'data_cleaner': {
+                'name': '数据清洗工具',
+                'icon': '🧹',
+                'description': '批量清理和规范化数据',
+                'category': '数据分析',
+                'implemented': False
+            },
         }
         return tool_info.get(tool_id, {})

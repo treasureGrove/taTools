@@ -18,6 +18,10 @@ class SettingsPage(QWidget):
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         
+        # AI设置
+        ai_section = self.create_ai_section()
+        layout.addWidget(ai_section)
+        
         # 外观设置
         appearance = self.create_section("🎨 外观", [
             ("主题", "combo", ["初音未来", "黑暗模式", "亮色模式"]),
@@ -111,3 +115,58 @@ class SettingsPage(QWidget):
         section_layout.addLayout(sample_layout)
         
         return section
+    
+    def create_ai_section(self):
+        """创建AI设置区块"""
+        from PySide6.QtWidgets import QLineEdit, QPushButton
+        from utils.ai_config import ai_config
+        
+        section = QFrame()
+        section.setObjectName("glassPanel")
+        section_layout = QVBoxLayout(section)
+        
+        title = QLabel("🤖 AI配置")
+        title.setObjectName("sectionTitle")
+        section_layout.addWidget(title)
+        
+        # GLM配置
+        glm_layout = QHBoxLayout()
+        glm_label = QLabel("智谱GLM API Key")
+        glm_label.setObjectName("settingLabel")
+        glm_layout.addWidget(glm_label)
+        glm_layout.addStretch()
+        
+        self.glm_key_input = QLineEdit()
+        self.glm_key_input.setObjectName("glassInput")
+        self.glm_key_input.setEchoMode(QLineEdit.Password)
+        self.glm_key_input.setPlaceholderText("输入GLM API Key")
+        self.glm_key_input.setText(ai_config.get_api_key("glm"))
+        self.glm_key_input.setMinimumWidth(250)
+        glm_layout.addWidget(self.glm_key_input)
+        
+        save_glm_btn = QPushButton("💾 保存")
+        save_glm_btn.setObjectName("glassButton")
+        save_glm_btn.setMaximumWidth(80)
+        save_glm_btn.clicked.connect(lambda: self.save_api_key("glm", self.glm_key_input.text()))
+        glm_layout.addWidget(save_glm_btn)
+        
+        section_layout.addLayout(glm_layout)
+        
+        # 提示信息
+        hint = QLabel("💡 获取免费GLM API Key: https://open.bigmodel.cn/")
+        hint.setObjectName("settingHint")
+        hint.setStyleSheet("color: #00d9d9; font-size: 12px; padding: 5px;")
+        section_layout.addWidget(hint)
+        
+        return section
+    
+    def save_api_key(self, provider, api_key):
+        """保存API Key"""
+        from PySide6.QtWidgets import QMessageBox
+        from utils.ai_config import ai_config
+        
+        if api_key.strip():
+            ai_config.set_api_key(provider, api_key.strip())
+            QMessageBox.information(self, "成功", f"{provider.upper()} API Key 已保存")
+        else:
+            QMessageBox.warning(self, "警告", "API Key不能为空")

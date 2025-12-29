@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt
 from utils.style_loader import StyleLoader
 from ui.widgets.sidebar import Sidebar
 from ui.widgets.top_toolbar import TopToolbar
+from ui.widgets.dock_title_bar import DockTitleBar
 from ui.pages.home_page import HomePage
 from ui.pages.tools_page import ToolsPage
 from ui.pages.project_page import ProjectPage
@@ -39,8 +40,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("💎 初音未来工具库 - Miku Tool Library 💎")
-        self.setMinimumSize(300,300)  # 设置非常小的最小尺寸
-        self.resize(1800, 1000)
+        self.setMinimumSize(1000, 600)  # 设置合理的最小尺寸
+        self.resize(1400, 850)
         
         # 设置无边框窗口
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
@@ -49,6 +50,7 @@ class MainWindow(QMainWindow):
         self.setDockNestingEnabled(True)
         self.setAnimated(True)
         self.tool_docks = {}
+        self.popup_windows = {}  # 存储弹出的窗口
         self.placeholder_dock = None
         self._connected_tabbars = set()
         
@@ -82,7 +84,6 @@ class MainWindow(QMainWindow):
         
         self.toolbar = TopToolbar()
         self.toolbar.open_tool_requested.connect(self.open_tool_dock)
-        self.toolbar.close_current_tool.connect(self.close_current_tool)
         main_layout.addWidget(self.toolbar)
         
         content_layout = QHBoxLayout()
@@ -161,13 +162,29 @@ class MainWindow(QMainWindow):
         if title and len(title) > 0 and ord(title[0]) > 127:
             title = title.split(' ', 1)[-1] if ' ' in title else title[1:].strip()
         
-        # 创建dock
+        # 创建 dock（先不设置自定义标题栏，因为标签化后标题栏会被隐藏）
         dock = QDockWidget(title, self)
         dock.setObjectName("toolDock")
-        dock.setWidget(tool_widget)
+        
+        # 创建一个容器，包含自定义标题栏和工具部件
+        container = QWidget()
+        container_layout = QVBoxLayout(container)
+        container_layout.setContentsMargins(0, 0, 0, 0)
+        container_layout.setSpacing(0)
+        
+        # 添加自定义标题栏
+        title_bar = DockTitleBar(title)
+        title_bar.close_requested.connect(lambda: self.close_tool_dock(tool_id))
+        title_bar.popup_requested.connect(lambda: self.popup_tool_dock(tool_id))
+        container_layout.addWidget(title_bar)
+        
+        # 添加工具部件
+        container_layout.addWidget(tool_widget)
+        
+        dock.setWidget(container)
         dock.setAllowedAreas(Qt.AllDockWidgetAreas)
         dock.setMinimumSize(600, 500)
-        dock.setTitleBarWidget(QWidget())
+        dock.setTitleBarWidget(QWidget())  # 隐藏系统标题栏
         dock.setFeatures(
             QDockWidget.DockWidgetMovable |
             QDockWidget.DockWidgetFloatable |
@@ -237,7 +254,13 @@ class MainWindow(QMainWindow):
         """关闭工具停靠面板"""
         if tool_id in self.tool_docks:
             dock = self.tool_docks[tool_id]
-            dock.close()
+            self.tool_docks.pop(tool_id, None)
+            dock.deleteLater()
+        
+        # 如果有弹出窗口也关闭
+        if tool_id in self.popup_windows:
+            window = self.popup_windows.pop(tool_id)
+            window.close()
     
     def activate_tool_dock(self, tool_id):
         """激活工具停靠面板"""
@@ -246,14 +269,79 @@ class MainWindow(QMainWindow):
             dock.show()
             dock.raise_()
     
-    def close_current_tool(self):
-        """关闭当前激活的工具"""
-        # 找到当前可见且激活的dock widget
-        for tool_id, dock in self.tool_docks.items():
-            if dock.isVisible() and not dock.isFloating():
-                # 关闭当前选中的标签
-                dock.close()
-                break
+    def popup_tool_dock(self, tool_id):
+        """将工具弹出为独立窗口"""
+        if tool_id not in self.tool_docks:
+            return
+        
+        # 如果已经弹出，直接显示
+        if tool_id in self.popup_windows:
+            self.popup_windows[tool_id].show()
+            self.popup_windows[tool_id].raise_()
+            return
+        
+        dock = self.tool_docks[tool_id]
+        container = dock.widget()
+        title = dock.windowTitle()
+        
+        # 从容器中获取工具部件（跳过标题栏）
+        layout = container.layout()
+        tool_widget = layout.itemAt(1).widget() if layout and layout.count() > 1 else None
+        
+        if not tool_widget:
+            return
+        
+        # 从容器中移除工具部件
+        layout.removeWidget(tool_widget)
+        
+        # 创建独立窗口
+        popup_window = QMainWindow(self)
+        popup_window.setWindowTitle(f"🔧 {title}")
+        popup_window.setWindowFlags(Qt.Window)
+        popup_window.resize(800, 600)
+        popup_window.setCentralWidget(tool_widget)
+        
+        # 保存弹出窗口和原始容器
+        self.popup_windows[tool_id] = {
+            'window': popup_window,
+            'container': container,
+            'tool_widget': tool_widget
+        }
+        
+        # 隐藏 dock（但不删除）
+        dock.hide()
+        
+        # 窗口关闭时恢复
+        popup_window.closeEvent = lambda event: self.restore_tool_from_popup(tool_id, event)
+        
+        popup_window.show()
+    
+    def restore_tool_from_popup(self, tool_id, event):
+        """从弹出窗口恢复工具到 dock"""
+        if tool_id not in self.popup_windows:
+            event.accept()
+            return
+        
+        popup_data = self.popup_windows.pop(tool_id)
+        popup_window = popup_data['window']
+        container = popup_data['container']
+        tool_widget = popup_data['tool_widget']
+        
+        # 从弹出窗口取回工具部件
+        popup_window.setCentralWidget(None)
+        
+        # 恢复到容器中
+        layout = container.layout()
+        if layout:
+            layout.addWidget(tool_widget)
+        
+        # 显示 dock
+        if tool_id in self.tool_docks:
+            dock = self.tool_docks[tool_id]
+            dock.show()
+            dock.raise_()
+        
+        event.accept()
     
     def resizeEvent(self, event):
         """窗口大小改变时更新缩放手柄位置"""
