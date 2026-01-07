@@ -1,129 +1,125 @@
-/* Sakura 二次元风格滑块 - 樱花粉色系 */
+/* Sakura 二次元风格滑块 - 精致樱花粉 */
 
-/* 水平滑块 */
+/* 水平滑块 - 柔和渐变 */
 QSlider::groove:horizontal {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 rgba(255, 228, 233, 200),
-        stop:1 rgba(255, 240, 245, 200));
-    border: 2px solid rgba(255, 182, 193, 150);
-    height: 8px;
-    border-radius: 6px;
+        stop:0 rgba(255, 240, 250, 220),
+        stop:1 rgba(255, 245, 252, 220));
+    border: 2px solid rgba(255, 200, 230, 180);
+    height: 10px;
+    border-radius: 7px;
 }
 
 QSlider::handle:horizontal {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
         stop:0 white, 
-        stop:0.3 #FFB6C1,
-        stop:0.7 #FF69B4, 
-        stop:1 #FF1493);
+        stop:0.4 #FFD0EC,
+        stop:0.7 #FF8CD2, 
+        stop:1 #FF6EC7);
     border: 3px solid white;
-    width: 20px;
-    height: 20px;
-    margin: -8px 0;
-    border-radius: 12px;
-    box-shadow: 0 2px 4px rgba(255, 105, 180, 0.3);
+    width: 22px;
+    height: 22px;
+    margin: -9px 0;
+    border-radius: 14px;
 }
 
 QSlider::handle:horizontal:hover {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
         stop:0 white, 
-        stop:0.3 #FFC0CB,
-        stop:0.7 #FF85C1, 
-        stop:1 #FF69B4);
-    border: 3px solid #FFF0F5;
-    width: 22px;
-    height: 22px;
-    margin: -9px 0;
+        stop:0.4 #FFE0F0,
+        stop:0.7 #FFA0DC, 
+        stop:1 #FF85D2);
+    width: 24px;
+    height: 24px;
+    margin: -10px 0;
 }
 
 QSlider::handle:horizontal:pressed {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
-        stop:0 #FFE4EC, 
-        stop:0.5 #FF69B4, 
-        stop:1 #FF1493);
-    border: 3px solid #FFB6C1;
+        stop:0 #FFE8F5, 
+        stop:0.5 #FF70C8, 
+        stop:1 #FF5AC0);
+    border: 3px solid #FFD0EC;
 }
 
 QSlider::sub-page:horizontal {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #FF69B4, 
-        stop:0.5 #FF85C1, 
-        stop:1 #FFB6C1);
-    border-radius: 6px;
+        stop:0 #FF8CD2, 
+        stop:0.5 #DA5FFF, 
+        stop:1 #FF6EC7);
+    border-radius: 7px;
 }
 
-/* 垂直滑块 */
+/* 垂直滑块 - 对称设计 */
 QSlider::groove:vertical {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 rgba(255, 228, 233, 200),
-        stop:1 rgba(255, 240, 245, 200));
-    border: 2px solid rgba(255, 182, 193, 150);
-    width: 8px;
-    border-radius: 6px;
+        stop:0 rgba(255, 240, 250, 220),
+        stop:1 rgba(255, 245, 252, 220));
+    border: 2px solid rgba(255, 200, 230, 180);
+    width: 10px;
+    border-radius: 7px;
 }
 
 QSlider::handle:vertical {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
         stop:0 white, 
-        stop:0.3 #FFB6C1,
-        stop:0.7 #FF69B4, 
-        stop:1 #FF1493);
+        stop:0.4 #FFD0EC,
+        stop:0.7 #FF8CD2, 
+        stop:1 #FF6EC7);
     border: 3px solid white;
-    width: 20px;
-    height: 20px;
-    margin: 0 -8px;
-    border-radius: 12px;
-    box-shadow: 0 2px 4px rgba(255, 105, 180, 0.3);
+    width: 22px;
+    height: 22px;
+    margin: 0 -9px;
+    border-radius: 14px;
 }
 
 QSlider::handle:vertical:hover {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
         stop:0 white, 
-        stop:0.3 #FFC0CB,
-        stop:0.7 #FF85C1, 
-        stop:1 #FF69B4);
-    border: 3px solid #FFF0F5;
-    width: 22px;
-    height: 22px;
-    margin: 0 -9px;
+        stop:0.4 #FFE0F0,
+        stop:0.7 #FFA0DC, 
+        stop:1 #FF85D2);
+    width: 24px;
+    height: 24px;
+    margin: 0 -10px;
 }
 
 QSlider::handle:vertical:pressed {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5, 
-        stop:0 #FFE4EC, 
-        stop:0.5 #FF69B4, 
-        stop:1 #FF1493);
-    border: 3px solid #FFB6C1;
+        stop:0 #FFE8F5, 
+        stop:0.5 #FF70C8, 
+        stop:1 #FF5AC0);
+    border: 3px solid #FFD0EC;
 }
 
 QSlider::sub-page:vertical {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #FFB6C1, 
-        stop:0.5 #FF85C1, 
-        stop:1 #FF69B4);
-    border-radius: 6px;
+        stop:0 #FF6EC7, 
+        stop:0.5 #DA5FFF, 
+        stop:1 #FF8CD2);
+    border-radius: 7px;
 }
 
-/* 拨盘 */
+/* 拨盘 - 柔和渐变 */
 QDial {
     background: qradialgradient(cx:0.5, cy:0.5, radius:1.0,
         fx:0.5, fy:0.5,
         stop:0 white,
-        stop:0.7 #FFF0F5,
-        stop:1 #FFE4EC);
-    border: 3px solid rgba(255, 182, 193, 180);
+        stop:0.7 rgba(255, 245, 252, 250),
+        stop:1 rgba(255, 230, 245, 240));
+    border: 3px solid rgba(255, 200, 230, 200);
     border-radius: 50%;
 }
 
 QDial::handle {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #FF69B4, stop:1 #FF1493);
+        stop:0 #FF8CD2, stop:0.5 #DA5FFF, stop:1 #FF6EC7);
     border: 2px solid white;
-    border-radius: 6px;
+    border-radius: 8px;
 }

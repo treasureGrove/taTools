@@ -1,29 +1,30 @@
-/* Sakura 二次元风格 - 樱花粉色主题 */
+/* Sakura 二次元风格 - 精致樱花主题 */
 
-/* 主窗口外边框容器 */
+/* 主窗口外边框容器 - 渐变粉紫色背景 */
 #mainContainer {
     background: qlineargradient(
         x1:0, y1:0, x2:1, y2:1,
-        stop:0 #FFF0F5, stop:0.3 #FFE4E9,
-        stop:0.6 #FFD6E0, stop:1 #FFC9DA
+        stop:0 #FFE5F1, stop:0.25 #F8E8FF,
+        stop:0.5 #FFE9F5, stop:0.75 #F5E9FF,
+        stop:1 #FFE5F8
     );
-    border: 2px solid qlineargradient(
+    border: 3px solid qlineargradient(
         x1:0, y1:0, x2:1, y2:1,
-        stop:0 rgba(255, 182, 193, 255),
-        stop:0.5 rgba(255, 105, 180, 255),
-        stop:1 rgba(255, 182, 193, 255)
+        stop:0 rgba(255, 182, 218, 255),
+        stop:0.5 rgba(218, 165, 255, 255),
+        stop:1 rgba(255, 182, 218, 255)
     );
-    border-radius: 12px;
+    border-radius: 16px;
 }
 
-/* 中央内容区域 */
+/* 中央内容区域 - 柔和白底 */
 #centralWidget {
     background: qlineargradient(
-        x1:0, y1:0, x2:1, y2:1,
-        stop:0 #FFF8FA, stop:0.3 #FFF0F5,
-        stop:0.6 #FFE9F0, stop:1 #FFE4EC
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 255, 255, 250),
+        stop:1 rgba(255, 250, 253, 245)
     );
-    border-radius: 8px;
+    border-radius: 12px;
 }
 
 QMainWindow {
@@ -89,71 +90,78 @@ QMainWindow {
     height: 0px;
 }
 
-/* 侧边栏 */
+/* 侧边栏 - 玻璃态效果 */
 #sidebar {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, 
-        stop:0 rgba(255, 240, 245, 250), 
-        stop:1 rgba(255, 228, 233, 230));
-    border-right: 2px solid rgba(255, 182, 193, 100);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+        stop:0 rgba(255, 245, 250, 235), 
+        stop:1 rgba(252, 240, 255, 230));
+    border-right: 3px solid rgba(255, 200, 230, 120);
 }
 
 #logoFrame { 
-    background: transparent; 
-    border-bottom: 2px solid rgba(255, 182, 193, 80); 
-    padding: 15px 10px; 
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 240, 250, 100),
+        stop:1 rgba(255, 230, 245, 80));
+    border-bottom: 2px solid rgba(255, 182, 218, 150); 
+    padding: 20px 10px;
+    border-radius: 0px 0px 12px 12px;
 }
 
 #logoLabel {
-    font-size: 24px; 
+    font-size: 26px; 
     font-weight: bold; 
-    color: #FF1493; 
+    color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #FF6EC7, stop:0.5 #DA5FFF, stop:1 #FF6EC7);
     font-family: "Microsoft YaHei UI", "微软雅黑"; 
     letter-spacing: 2px;
 }
 
-/* 导航按钮 */
+/* 导航按钮 - 柔和过渡 */
 #navButton {
     background: transparent;
     border: none;
-    border-left: 3px solid transparent;
+    border-left: 4px solid transparent;
     text-align: left;
-    padding: 15px 20px;
-    color: #8B4789;
+    padding: 16px 24px;
+    color: #A066A0;
     font-size: 14px;
     font-weight: 500;
+    border-radius: 0px 12px 12px 0px;
+    margin: 4px 8px 4px 0px;
 }
 
 #navButton:hover {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, 
-        stop:0 rgba(255, 182, 193, 60), 
-        stop:1 rgba(255, 192, 203, 40));
-    border-left: 3px solid #FF69B4;
-    color: #C71585;
+        stop:0 rgba(255, 200, 230, 100), 
+        stop:1 rgba(245, 200, 255, 70));
+    border-left: 4px solid rgba(255, 110, 199, 200);
+    color: #D55FB8;
 }
 
 #navButton:checked {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, 
-        stop:0 rgba(255, 105, 180, 100), 
-        stop:1 rgba(255, 182, 193, 80));
-    border-left: 3px solid #FF1493;
-    color: #FF1493;
+        stop:0 rgba(255, 180, 230, 180), 
+        stop:1 rgba(235, 180, 255, 150));
+    border-left: 4px solid #FF6EC7;
+    color: #FF6EC7;
     font-weight: bold;
-}
-
-/* 顶部工具栏 */
+}- 玻璃态 */
 #topToolbar {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 rgba(255, 240, 245, 240), 
-        stop:1 rgba(255, 228, 235, 200));
-    border-bottom: 2px solid rgba(255, 182, 193, 100);
-    padding: 8px;
+        stop:0 rgba(255, 250, 253, 240), 
+        stop:1 rgba(255, 245, 251, 220));
+    border-bottom: 2px solid rgba(255, 200, 230, 130);
+    padding: 10px 8px;
 }
 
-/* 标题文字 */
+/* 标题文字 - 渐变色 */
 #titleLabel {
-    color: #FF1493; 
-    font-size: 20px; 
+    color: #D55FB8; 
+    font-size: 22px; 
     font-weight: bold; 
+    font-family: "Microsoft YaHei UI", "微软雅黑";
+    padding: 0px 18px;
+    letter-spacing: 1ld; 
     font-family: "Microsoft YaHei UI", "微软雅黑";
     padding: 0px 15px;
 }
@@ -188,142 +196,148 @@ QMainWindow {
     background: #FF1493;
 }
 
-/* 工具卡片 */
+/* 工具卡片 - 柔和阴影 */
 #toolCard {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
         stop:0 rgba(255, 255, 255, 250),
-        stop:1 rgba(255, 240, 245, 240));
-    border: 2px solid rgba(255, 182, 193, 150);
-    border-radius: 12px;
-    padding: 20px;
+        stop:1 rgba(255, 248, 252, 245));
+    border: 2px solid rgba(255, 200, 230, 180);
+    border-radius: 16px;
+    padding: 24px;
 }
 
 #toolCard:hover {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 rgba(255, 250, 252, 255),
-        stop:1 rgba(255, 228, 238, 250));
-    border: 2px solid rgba(255, 105, 180, 200);
+        stop:0 rgba(255, 253, 255, 255),
+        stop:1 rgba(255, 240, 250, 250));
+    border: 3px solid rgba(255, 140, 210, 230);
 }
 
-/* 工具标题 */
+/* 工具标题 - 精致标题 */
 #toolTitle {
-    color: #FF1493;
-    font-size: 18px;
+    color: #D55FB8;
+    font-size: 19px;
     font-weight: bold;
     font-family: "Microsoft YaHei UI", "微软雅黑";
+    letter-spacing: 0.5px;
 }
 
-/* 工具描述 */
+/* 工具描述 - 柔和灰 */
 #toolDescription {
-    color: #8B4789;
+    color: #9B7B9B;
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.6;
 }
-
-/* 输入框 */
+- 柔和边框 */
 QLineEdit, QTextEdit, QPlainTextEdit {
-    background: white;
-    border: 2px solid rgba(255, 182, 193, 150);
-    border-radius: 6px;
-    padding: 8px 12px;
-    color: #4A4A4A;
+    background: rgba(255, 255, 255, 250);
+    border: 2px solid rgba(255, 200, 230, 160);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #5A5A5A;
     font-size: 13px;
-    selection-background-color: #FFB6C1;
+    selection-background-color: rgba(255, 180, 220, 180);
     selection-color: white;
 }
 
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
-    border: 2px solid #FF69B4;
-    background: #FFFAFA;
+    border: 2px solid rgba(255, 140, 210, 255);
+    background: rgba(255, 250, 253, 255);
 }
 
 QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover {
+    border: 2px solid rgba(255, 160, 220, 220);
+    background: rgba(255, 253, 255, 255dit:hover {
     border: 2px solid rgba(255, 105, 180, 200);
 }
-
-/* 下拉框 */
+- 精致样式 */
 QComboBox {
-    background: white;
-    border: 2px solid rgba(255, 182, 193, 150);
-    border-radius: 6px;
-    padding: 8px 12px;
-    color: #4A4A4A;
+    background: rgba(255, 255, 255, 250);
+    border: 2px solid rgba(255, 200, 230, 160);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #5A5A5A;
     font-size: 13px;
-    min-height: 20px;
+    min-height: 22px;
 }
 
 QComboBox:hover {
-    border: 2px solid rgba(255, 105, 180, 200);
-    background: #FFFAFA;
+    border: 2px solid rgba(255, 160, 220, 220);
+    background: rgba(255, 253, 255, 255);
 }
 
 QComboBox:focus {
-    border: 2px solid #FF69B4;
+    border: 2px solid rgba(255, 140, 210, 255);
 }
 
 QComboBox::drop-down {
     border: none;
-    width: 30px;
+    width: 32px;
+    border-radius: 0px 8px 8px 0px;
 }
 
 QComboBox::down-arrow {
     image: none;
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
-    border-top: 6px solid #FF69B4;
-    margin-right: 8px;
+    border-top: 7px solid #D55FB8;
+    margin-right: 10px;
 }
 
 QComboBox QAbstractItemView {
-    background: white;
-    border: 2px solid #FFB6C1;
-    border-radius: 6px;
-    padding: 4px;
-    selection-background-color: #FFB6C1;
+    background: rgba(255, 255, 255, 250);
+    border: 2px solid rgba(255, 180, 220, 200);
+    border-radius: 10px;
+    padding: 6px;
+    selection-background-color: rgba(255, 180, 220, 200);
     selection-color: white;
     outline: none;
 }
 
 QComboBox QAbstractItemView::item {
-    padding: 8px 12px;
-    border-radius: 4px;
-    color: #4A4A4A;
+    padding: 10px 14px;
+    border-radius: 6px;
+    color: #5A5A5A;
+    min-height: 20px;
 }
 
 QComboBox QAbstractItemView::item:hover {
-    background: rgba(255, 182, 193, 100);
-    color: #FF1493;
+    background: rgba(255, 200, 230, 120);
+    color: #D55FB8;
 }
 
 QComboBox QAbstractItemView::item:selected {
-    background: #FF69B4;
-    color: white;
-}
-
-/* 复选框 */
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(255, 160, 220, 200),
+       - 可爱圆角 */
 QCheckBox {
-    color: #4A4A4A;
+    color: #5A5A5A;
     font-size: 13px;
-    spacing: 8px;
+    spacing: 10px;
 }
 
 QCheckBox::indicator {
-    width: 18px;
-    height: 18px;
-    border: 2px solid rgba(255, 182, 193, 200);
-    border-radius: 4px;
-    background: white;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 200, 230, 200);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 250);
 }
 
 QCheckBox::indicator:hover {
-    border: 2px solid #FF69B4;
-    background: #FFFAFA;
+    border: 2px solid rgba(255, 140, 210, 255);
+    background: rgba(255, 250, 253, 255);
 }
 
 QCheckBox::indicator:checked {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #FF69B4, stop:1 #FF1493);
-    border: 2px solid #FF1493;
+        stop:0 #FF8CD2, stop:0.5 #DA5FFF, stop:1 #FF8CD2);
+    border: 2px solid #DA5FFF;
+}
+
+QCheckBox::indicator:checked:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #FFA0DC, stop:0.5 #E680FF, stop:1 #FFA0DC
 }
 
 QCheckBox::indicator:checked:hover {
@@ -353,22 +367,24 @@ QRadioButton::indicator:hover {
 
 QRadioButton::indicator:checked {
     background: qradialgradient(cx:0.5, cy:0.5, radius:0.5,
-        fx:0.5, fy:0.5, stop:0 #FF1493, stop:0.5 #FF69B4, stop:1 white);
-    border: 2px solid #FF1493;
-}
-
-/* 进度条 */
+       - 精致渐变 */
 QProgressBar {
-    background: rgba(255, 228, 233, 200);
-    border: 2px solid rgba(255, 182, 193, 150);
-    border-radius: 8px;
+    background: rgba(255, 240, 250, 200);
+    border: 2px solid rgba(255, 200, 230, 180);
+    border-radius: 12px;
     text-align: center;
     color: white;
     font-weight: bold;
     font-size: 12px;
-    height: 24px;
+    height: 26px;
 }
 
+QProgressBar::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #FF8CD2, stop:0.3 #DA5FFF, 
+        stop:0.5 #FF6EC7, stop:0.7 #DA5FFF, 
+        stop:1 #FF8CD2);
+    border-radius: 10
 QProgressBar::chunk {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 #FF69B4, stop:0.5 #FF1493, stop:1 #FF69B4);

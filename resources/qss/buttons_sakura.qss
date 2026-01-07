@@ -1,113 +1,106 @@
-/* Sakura 二次元风格按钮 - 樱花粉色系 */
+/* Sakura 二次元风格按钮 - 精致樱花粉 */
 
-/* 主按钮 - 樱花粉 */
+/* 主按钮 - 渐变樱花粉 */
 #customButton_primary {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #FFB6D9, stop:0.5 #FF85C1, stop:1 #FF69B4);
+        stop:0 #FFA8E0, stop:0.5 #FF8CD2, stop:1 #FF6EC7);
     color: white; 
-    border: 2px solid rgba(255, 105, 180, 200); 
-    border-radius: 8px; 
-    padding: 12px 28px;
+    border: none; 
+    border-radius: 12px; 
+    padding: 14px 32px;
     font-size: 15px; 
     font-weight: bold; 
     letter-spacing: 1px;
-    text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 #customButton_primary:hover { 
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #FFC0CB, stop:0.5 #FFB6D9, stop:1 #FF85C1); 
-    border: 2px solid #FFC0CB; 
-    transform: translateY(-1px);
+        stop:0 #FFB8EA, stop:0.5 #FFA0DC, stop:1 #FF85D2);
 }
 
 #customButton_primary:pressed { 
-    background: #FF1493; 
-    border: 2px solid #FF1493; 
-    padding: 13px 27px 11px 29px; 
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+        stop:0 #FF70C8, stop:0.5 #FF5AC0, stop:1 #FF45B8);
+    padding: 15px 31px 13px 33px; 
 }
 
-/* 次要按钮 - 薄荷绿 */
+/* 次要按钮 - 薰衣草紫 */
 #customButton_secondary {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #B3F5E8, stop:0.5 #7FE8D3, stop:1 #66E0C9);
-    color: #2E8B78; 
-    border: 2px solid rgba(102, 224, 201, 200); 
-    border-radius: 8px; 
-    padding: 12px 28px;
+        stop:0 #DDA8FF, stop:0.5 #C285FF, stop:1 #B366FF);
+    color: white; 
+    border: none; 
+    border-radius: 12px; 
+    padding: 14px 32px;
     font-size: 15px; 
     font-weight: bold; 
     letter-spacing: 1px;
-    text-shadow: 0px 1px 2px rgba(255, 255, 255, 0.3);
 }
 
 #customButton_secondary:hover { 
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #C9F7EE, stop:0.5 #99EDDB, stop:1 #7FE8D3); 
-    border: 2px solid #B3F5E8; 
+        stop:0 #EDBFFF, stop:0.5 #D9A3FF, stop:1 #C285FF);
 }
 
 #customButton_secondary:pressed { 
-    background: #4DD5B8; 
-    border: 2px solid #4DD5B8; 
-    padding: 13px 27px 11px 29px; 
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+        stop:0 #B370FF, stop:0.5 #A05AFF, stop:1 #8D45FF);
+    padding: 15px 31px 13px 33px; 
 }
 
-/* 强调按钮 - 薰衣草紫 */
+/* 强调按钮 - 青春蓝粉 */
 #customButton_accent {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #D9B3FF, stop:0.5 #C285FF, stop:1 #B366FF);
+        stop:0 #A8C8FF, stop:0.5 #8CB0FF, stop:1 #6E95FF);
     color: white; 
-    border: 2px solid rgba(179, 102, 255, 200); 
-    border-radius: 8px; 
-    padding: 12px 28px;
+    border: none; 
+    border-radius: 12px; 
+    padding: 14px 32px;
     font-size: 15px; 
     font-weight: bold; 
     letter-spacing: 1px;
-    text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 #customButton_accent:hover { 
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
-        stop:0 #E5C7FF, stop:0.5 #D9B3FF, stop:1 #C285FF); 
-    border: 2px solid #E5C7FF; 
+        stop:0 #B8D8FF, stop:0.5 #A0C0FF, stop:1 #85A8FF);
 }
 
 #customButton_accent:pressed { 
-    background: #9933FF; 
-    border: 2px solid #9933FF; 
-    padding: 13px 27px 11px 29px; 
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, 
+        stop:0 #70A0FF, stop:0.5 #5A88FF, stop:1 #4570FF);
+    padding: 15px 31px 13px 33px; 
 }
 
-/* 普通按钮 - 白底粉边 */
+/* 普通按钮 - 柔和边框 */
 QPushButton {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 white, stop:1 #FFF5F8);
-    color: #FF69B4;
-    border: 2px solid rgba(255, 182, 193, 180);
-    border-radius: 6px;
-    padding: 8px 20px;
+        stop:0 rgba(255, 255, 255, 250), stop:1 rgba(255, 248, 252, 245));
+    color: #D55FB8;
+    border: 2px solid rgba(255, 200, 230, 180);
+    border-radius: 10px;
+    padding: 10px 24px;
     font-size: 13px;
     font-weight: 500;
 }
 
 QPushButton:hover {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #FFFAFA, stop:1 #FFE4EC);
-    border: 2px solid #FFB6C1;
-    color: #FF1493;
+        stop:0 rgba(255, 250, 253, 255), stop:1 rgba(255, 240, 250, 250));
+    border: 2px solid rgba(255, 160, 220, 220);
+    color: #FF6EC7;
 }
 
 QPushButton:pressed {
-    background: rgba(255, 182, 193, 150);
-    border: 2px solid #FF69B4;
-    padding: 9px 19px 7px 21px;
+    background: rgba(255, 200, 230, 180);
+    border: 2px solid rgba(255, 140, 210, 255);
+    padding: 11px 23px 9px 25px;
 }
 
 QPushButton:disabled {
-    background: #F5F5F5;
+    background: rgba(245, 245, 245, 200);
     color: #CCCCCC;
-    border: 2px solid #E0E0E0;
+    border: 2px solid rgba(220, 220, 220, 150);
 }
 
 /* 扁平按钮 */
@@ -128,49 +121,55 @@ QPushButton[flat="true"]:pressed {
     background: rgba(255, 105, 180, 120);
 }
 
-/* 工具按钮 */
+/* 工具按钮 - 圆润悬浮 */
 QToolButton {
     background: transparent;
     border: none;
-    border-radius: 6px;
-    padding: 8px;
-    color: #FF69B4;
+    border-radius: 8px;
+    padding: 10px;
+    color: #D55FB8;
 }
 
 QToolButton:hover {
-    background: rgba(255, 182, 193, 100);
-    color: #FF1493;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 200, 230, 120),
+        stop:1 rgba(245, 200, 255, 100));
+    color: #FF6EC7;
 }
 
 QToolButton:pressed {
-    background: rgba(255, 105, 180, 150);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 180, 220, 180),
+        stop:1 rgba(235, 180, 255, 160));
 }
 
 QToolButton:checked {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 rgba(255, 182, 193, 180),
-        stop:1 rgba(255, 105, 180, 150));
-    color: #FF1493;
+        stop:0 rgba(255, 180, 230, 180),
+        stop:1 rgba(235, 180, 255, 150));
+    color: #FF6EC7;
 }
 
-/* 图标按钮 - 圆形 */
+/* 图标按钮 - 完美圆形 */
 #iconButton {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 white, stop:1 #FFF0F5);
-    border: 2px solid rgba(255, 182, 193, 150);
-    border-radius: 20px;
-    padding: 10px;
-    min-width: 40px;
-    min-height: 40px;
+        stop:0 rgba(255, 255, 255, 250), 
+        stop:1 rgba(255, 248, 252, 245));
+    border: 2px solid rgba(255, 200, 230, 180);
+    border-radius: 24px;
+    padding: 12px;
+    min-width: 48px;
+    min-height: 48px;
 }
 
 #iconButton:hover {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #FFF5F8, stop:1 #FFE4EC);
-    border: 2px solid #FFB6C1;
+        stop:0 rgba(255, 250, 253, 255), 
+        stop:1 rgba(255, 240, 250, 250));
+    border: 2px solid rgba(255, 160, 220, 220);
 }
 
 #iconButton:pressed {
-    background: rgba(255, 182, 193, 200);
-    border: 2px solid #FF69B4;
+    background: rgba(255, 200, 230, 200);
+    border: 2px solid rgba(255, 140, 210, 255);
 }

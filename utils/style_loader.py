@@ -11,7 +11,7 @@ class StyleLoader:
     }
     
     # 当前主题
-    current_theme = "sakura"  # 默认使用sakura主题
+    current_theme = "miku"  # 默认使用sakura主题
     
     @staticmethod
     def load_stylesheet(widget, qss_path):
