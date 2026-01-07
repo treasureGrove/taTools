@@ -1,1 +1,83 @@
-# Empty gitignore - Python-specific content removed
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# AI Models - 不上传大模型文件
+models/**/*.pth
+models/**/*.pt
+models/**/*.ckpt
+models/**/*.safetensors
+models/**/*.bin
+models/**/*.onnx
+models/**/*.engine
+models/**/*.trt
+models/**/*.pb
+models/**/*.h5
+models/**/*.pkl
+models/**/*.model
+models/**/*.weights
+
+# Whisper Models
+models/**/*.tflite
+models/**/*.zip
+models/**/*.tar
+models/**/*.tar.gz
+
+# 保留模型目录结构和说明文件
+!models/**/README.md
+!models/**/README*.md
+!models/**/*.txt
+!models/**/*.py
+
+# 测试文件
+test_images/
+test_images_large/
+*.hdr
+
+# 构建产物
+*.spec
+build/
+dist/
+*.exe
+
+# 配置文件（如果包含敏感信息）
+config/ai_config.json
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+temp/
+tmp/
