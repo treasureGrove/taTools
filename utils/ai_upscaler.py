@@ -31,6 +31,17 @@ def get_resource_path(relative_path):
 class AIUpscaler:
     """AI图像放大器 - 基于Real-ESRGAN"""
     
+    # 模型配置
+    MODELS = {
+        'RealESRGAN_x4plus': {'scale': 4},
+        'RealESRGAN_x4plus_anime_6B': {'scale': 4},
+        'RealESRGAN_x2plus': {'scale': 2},
+        'realesr-general-x4v3': {'scale': 4},
+        'Remacri': {'scale': 4},
+        'UltraSharp': {'scale': 4},
+        'DigitalArt': {'scale': 4},
+    }
+    
     def __init__(self, model_name='RealESRGAN_x4plus'):
         """
         初始化AI放大器
@@ -42,15 +53,61 @@ class AIUpscaler:
                 - RealESRGAN_x2plus: 2倍放大
         """
         self.model_name = model_name
+        self.scale = self.MODELS.get(model_name, {}).get('scale', 4)
         self.model = None
         self.device = None
+    
+    def __del__(self):
+        """析构函数：清理资源"""
+        self.cleanup()
+    
+    def cleanup(self):
+        """清理GPU资源"""
+        try:
+            # 检查Python是否正在关闭
+            import sys
+            if sys.meta_path is None:
+                return
+            
+            if self.model:
+                self.model = None
+            
+            # 清理GPU缓存
+            if self.device == 'cuda':
+                import torch
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                    torch.cuda.synchronize()
+        except Exception:
+            # 静默失败，避免在关闭时报错
+            pass
         
     def initialize(self):
         """初始化模型"""
         try:
-            from basicsr.archs.rrdbnet_arch import RRDBNet
-            from realesrgan import RealESRGANer
-            import torch
+            # 尝试导入必要的库
+            try:
+                # 修复 torchvision.transforms.functional_tensor 问题
+                import sys
+                import torchvision
+                if not hasattr(torchvision.transforms, 'functional_tensor'):
+                    # 为旧版本创建别名
+                    if hasattr(torchvision.transforms, '_functional_tensor'):
+                        sys.modules['torchvision.transforms.functional_tensor'] = torchvision.transforms._functional_tensor
+                    else:
+                        # 创建一个空模块作为占位
+                        import types
+                        functional_tensor = types.ModuleType('functional_tensor')
+                        sys.modules['torchvision.transforms.functional_tensor'] = functional_tensor
+                
+                from basicsr.archs.rrdbnet_arch import RRDBNet
+                from realesrgan import RealESRGANer
+                import torch
+            except ImportError as ie:
+                print(f"⚠ AI库未安装: {ie}")
+                print("  将使用传统插值方法（质量较低）")
+                self.model = None
+                return True  # 允许继续，使用传统方法
             
             # 检测设备
             self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -60,14 +117,14 @@ class AIUpscaler:
                 # 通用模型
                 'RealESRGAN_x4plus': {
                     'scale': 4,
-                    'model_path': 'models/RealESRGAN_x4plus.pth',
+                    'model_path': 'models/realesrgan/RealESRGAN_x4plus.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '通用4x - 适合大多数照片和图像'
                 },
                 'realesr-general-x4v3': {
                     'scale': 4,
-                    'model_path': 'models/realesr-general-x4v3.pth',
+                    'model_path': 'models/realesrgan/realesr-general-x4v3.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '通用v3 - 改进的通用模型，细节更好'
@@ -76,7 +133,7 @@ class AIUpscaler:
                 # 动漫/插画模型
                 'RealESRGAN_x4plus_anime_6B': {
                     'scale': 4,
-                    'model_path': 'models/RealESRGAN_x4plus_anime_6B.pth',
+                    'model_path': 'models/realesrgan/RealESRGAN_x4plus_anime_6B.pth',
                     'num_block': 6,
                     'num_channel': 64,
                     'desc': '动漫4x - 专为动漫、漫画设计'
@@ -85,7 +142,7 @@ class AIUpscaler:
                 # 照片增强模型
                 'Remacri': {
                     'scale': 4,
-                    'model_path': 'models/Remacri.pth',
+                    'model_path': 'models/realesrgan/Remacri.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '照片增强 - 针对照片优化，色彩自然'
@@ -94,7 +151,7 @@ class AIUpscaler:
                 # 锐化模型
                 'UltraSharp': {
                     'scale': 4,
-                    'model_path': 'models/UltraSharp.pth',
+                    'model_path': 'models/realesrgan/UltraSharp.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '超锐化 - 强化边缘和细节'
@@ -103,7 +160,7 @@ class AIUpscaler:
                 # 数字艺术
                 'DigitalArt': {
                     'scale': 4,
-                    'model_path': 'models/DigitalArt.pth',
+                    'model_path': 'models/realesrgan/DigitalArt.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '数字艺术 - 适合CG、插画作品'
@@ -112,7 +169,7 @@ class AIUpscaler:
                 # 2倍放大
                 'RealESRGAN_x2plus': {
                     'scale': 2,
-                    'model_path': 'models/RealESRGAN_x2plus.pth',
+                    'model_path': 'models/realesrgan/RealESRGAN_x2plus.pth',
                     'num_block': 23,
                     'num_channel': 64,
                     'desc': '通用2x - 轻度放大，速度快'
@@ -145,12 +202,29 @@ class AIUpscaler:
                     f"3. 或使用包含模型的版本"
                 )
             
+            # 显示模型信息
+            model_desc = config.get('desc', self.model_name)
+            print(f"✓ 加载AI模型: {model_desc}")
+            print(f"  路径: {model_path}")
+            print(f"  设备: {self.device.upper()}")
+            print(f"  倍数: {config['scale']}x")
+            
             # 创建Real-ESRGAN实例
+            # tile: 分块处理大小，避免显存不足
+            # - 0: 不分块（小图片，显存充足时）
+            # - 400-800: RTX 3070/3080 推荐值
+            # - 200-400: 显存较小的GPU
+            tile_size = 0  # 默认不分块
+            if self.device == 'cuda':
+                # GPU模式：根据图片大小自适应
+                # 建议：大图片使用分块避免OOM
+                tile_size = 512  # RTX 3070 推荐值
+            
             self.model = RealESRGANer(
                 scale=config['scale'],
                 model_path=model_path,
                 model=model,
-                tile=0,  # 如果显存不足可设置为400
+                tile=tile_size,
                 tile_pad=10,
                 pre_pad=0,
                 half=True if self.device == 'cuda' else False,
@@ -208,7 +282,12 @@ class AIUpscaler:
             放大后的PIL Image对象
         """
         if self.model is None:
+            print("正在初始化 AI 模型...")
             self.initialize()
+        
+        # 如果模型仍然为 None，使用传统方法
+        if self.model is None:
+            return self._traditional_upscale(image)
         
         try:
             # 转换为numpy数组
@@ -217,8 +296,22 @@ class AIUpscaler:
             else:  # numpy array
                 img = image
             
+            # 显示处理信息
+            h, w = img.shape[:2]
+            print(f"正在处理图片 ({w}x{h}) ...")
+            
             # AI放大
             output, _ = self.model.enhance(img, outscale=None)
+            
+            # 清理临时GPU内存
+            if self.device == 'cuda':
+                try:
+                    import torch
+                    torch.cuda.empty_cache()
+                except Exception:
+                    pass
+            
+            print("✓ 处理完成")
             
             # 转回PIL Image
             from PIL import Image
@@ -226,7 +319,35 @@ class AIUpscaler:
             return Image.fromarray(output_rgb)
             
         except Exception as e:
-            raise Exception(f"AI放大失败: {str(e)}")
+            print(f"⚠ AI放大失败，使用传统方法: {e}")
+            return self._traditional_upscale(image)
+    
+    def _traditional_upscale(self, image):
+        """传统插值放大（降级方案）"""
+        from PIL import Image
+        
+        # 转换为 PIL Image
+        if not hasattr(image, 'convert'):
+            if isinstance(image, np.ndarray):
+                if image.dtype == np.uint8:
+                    if len(image.shape) == 3 and image.shape[2] == 3:
+                        # BGR to RGB
+                        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+                    image = Image.fromarray(image)
+                else:
+                    raise ValueError("不支持的图像格式")
+            else:
+                raise ValueError("不支持的图像类型")
+        
+        # 获取放大倍数
+        scale = self.MODELS.get(self.model_name, {}).get('scale', 4)
+        if hasattr(self, 'scale'):
+            scale = self.scale
+        
+        # 使用 Lanczos 插值
+        width, height = image.size
+        new_size = (width * scale, height * scale)
+        return image.resize(new_size, Image.Resampling.LANCZOS)
     
     @staticmethod
     def get_available_models():

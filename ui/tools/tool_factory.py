@@ -29,8 +29,8 @@ class ToolFactory:
             'vocal_separator': (None, None, '🎤 人声分离工具'),
             'pitch_adjuster': (None, None, '🎼 音调调整器'),
             
-            # 视频工具 - 待实现
-            'subtitle_generator': (None, None, '💬 字幕生成器'),
+            # 视频工具 - 已实现
+            'subtitle_generator': ('ui.tools.subtitle_generator', 'SubtitleGeneratorTool', '💬 自动字幕生成器'),
             'video_merger': (None, None, '🎬 视频合并器'),
             
             # 数据工具 - 待实现

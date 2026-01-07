@@ -4,6 +4,15 @@ import os
 class StyleLoader:
     """QSS样式加载器"""
     
+    # 可用主题列表
+    THEMES = {
+        "miku": "初音未来风格 (Cyberpunk)",
+        "sakura": "樱花二次元风格 (Sakura)"
+    }
+    
+    # 当前主题
+    current_theme = "sakura"  # 默认使用sakura主题
+    
     @staticmethod
     def load_stylesheet(widget, qss_path):
         """加载单个QSS样式表"""
@@ -18,16 +27,30 @@ class StyleLoader:
             print(f"加载样式文件失败: {e}")
     
     @staticmethod
-    def load_all_styles(widget):
-        """加载所有QSS样式表"""
+    def load_all_styles(widget, theme=None):
+        """加载所有QSS样式表
+        
+        Args:
+            widget: 要应用样式的widget
+            theme: 主题名称 ("miku" 或 "sakura")，None则使用当前主题
+        """
+        # 使用指定主题或当前主题
+        if theme is None:
+            theme = StyleLoader.current_theme
+        else:
+            StyleLoader.current_theme = theme
+        
         # 获取当前文件所在目录的父目录（taTools目录）
         current_dir = Path(__file__).parent.parent
         base_path = current_dir / "resources" / "qss"
         
         styles = []
         
-        # 按顺序加载样式文件
-        style_files = ["main.qss", "buttons.qss", "sliders.qss"]
+        # 根据主题选择样式文件
+        if theme == "sakura":
+            style_files = ["main_sakura.qss", "buttons_sakura.qss", "sliders_sakura.qss"]
+        else:  # 默认 miku 主题
+            style_files = ["main.qss", "buttons.qss", "sliders.qss"]
         
         for style_file in style_files:
             file_path = base_path / style_file
@@ -43,5 +66,20 @@ class StyleLoader:
         # 合并并应用所有样式
         if styles:
             widget.setStyleSheet("\n\n".join(styles))
+            print(f"✨ 已加载 {StyleLoader.THEMES.get(theme, theme)} 主题")
         else:
             print(f"警告: 没有加载到任何样式文件，检查路径: {base_path}")
+    
+    @staticmethod
+    def switch_theme(widget, theme):
+        """切换主题
+        
+        Args:
+            widget: 要应用样式的widget
+            theme: 主题名称 ("miku" 或 "sakura")
+        """
+        if theme not in StyleLoader.THEMES:
+            print(f"未知主题: {theme}，可用主题: {list(StyleLoader.THEMES.keys())}")
+            return
+        
+        StyleLoader.load_all_styles(widget, theme)

@@ -13,6 +13,7 @@ APP_VERSION = '1.0.0'
 datas = [
     ('resources', 'resources'),  # QSS样式文件
     ('models', 'models'),  # AI模型文件（如果存在）
+    ('config', 'config'),  # 配置文件
 ]
 
 # 收集所有需要的二进制文件
@@ -23,6 +24,8 @@ hiddenimports = [
     'PySide6.QtCore',
     'PySide6.QtGui', 
     'PySide6.QtWidgets',
+    'PySide6.QtMultimedia',
+    'PySide6.QtMultimediaWidgets',
     'PIL',
     'PIL.Image',
     'cv2',
@@ -36,6 +39,20 @@ hiddenimports = [
     'realesrgan.archs',
     'facexlib',
     'gfpgan',
+    # 字幕生成器相关
+    'whisper',
+    'whisper.model',
+    'whisper.audio',
+    'whisper.decoding',
+    'whisper.timing',
+    'moviepy',
+    'moviepy.editor',
+    'moviepy.video.io.VideoFileClip',
+    'moviepy.audio.io.AudioFileClip',
+    'ffmpeg',
+    # AI对话相关
+    'zhipuai',
+    'openai',
 ]
 
 a = Analysis(
