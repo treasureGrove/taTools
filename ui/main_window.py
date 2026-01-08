@@ -18,15 +18,15 @@ class AboutPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignCenter)
         
-        title = QLabel("⚡ Hatsune Miku UI Framework")
+        title = QLabel("TA工具库")
         title.setObjectName("aboutTitle")
         title.setAlignment(Qt.AlignCenter)
         
-        version = QLabel("Version 2.0.0 - Docking System")
+        version = QLabel("Version 2.0.0")
         version.setObjectName("aboutVersion")
         version.setAlignment(Qt.AlignCenter)
         
-        desc = QLabel("基于 PySide6 打造的初音未来风格 UI 框架\n\n采用玻璃态设计语言\n赛博朋克青绿色主题\n支持可停靠面板系统")
+        desc = QLabel("基于 PySide6 打造的工具库\n\n简洁专业的设计\nSakura 二次元风格\n支持可停靠面板系统")
         desc.setObjectName("aboutDesc")
         desc.setAlignment(Qt.AlignCenter)
         
@@ -39,7 +39,7 @@ class AboutPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("💎 初音未来工具库 - Miku Tool Library 💎")
+        self.setWindowTitle("TA工具库 - Tool Library")
         self.setMinimumSize(1000, 600)  # 设置合理的最小尺寸
         self.resize(1400, 850)
         

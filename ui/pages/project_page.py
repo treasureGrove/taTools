@@ -18,7 +18,7 @@ class ProjectPage(QWidget):
         header.setObjectName("pageHeader")
         header_layout = QHBoxLayout(header)
         
-        title = QLabel("🎵 我的项目")
+        title = QLabel("我的项目")
         title.setObjectName("pageTitle")
         header_layout.addWidget(title)
         header_layout.addStretch()

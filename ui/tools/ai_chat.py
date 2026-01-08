@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTextBrowser, 
                                 QFormLayout, QDialogButtonBox, QPlainTextEdit)
 from PySide6.QtCore import Qt, Signal, QThread
 from PySide6.QtGui import QTextCursor
+from .miku_tool_style import MIKU_TOOL_STYLE
 import html
 try:
     import markdown as md
@@ -145,6 +146,9 @@ class AIChatTool(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(15)
+        
+        # 应用Miku赛博朋克样式
+        self.setStyleSheet(MIKU_TOOL_STYLE)
         
         # 标题栏
         header = QFrame()

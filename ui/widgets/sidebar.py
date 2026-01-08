@@ -92,32 +92,29 @@ class Sidebar(QWidget):
         
         layout.addLayout(toolbar)
         
-        # Logo区域
-        logo_frame = QFrame()
-        logo_frame.setObjectName("logoFrame")
-        logo_layout = QVBoxLayout(logo_frame)
-        
-        logo = QLabel("💎 MIKU")
-        logo.setObjectName("logoText")
-        logo.setAlignment(Qt.AlignCenter)
-        
-        subtitle = QLabel("Digital Diva")
-        subtitle.setObjectName("logoSubtext")
-        subtitle.setAlignment(Qt.AlignCenter)
-        
-        logo_layout.addWidget(logo)
-        logo_layout.addWidget(subtitle)
-        
-        layout.addWidget(logo_frame)
-        layout.addSpacing(20)
+        # 顶部简洁标题
+        title_label = QLabel("工具库")
+        title_label.setObjectName("sidebarTitle")
+        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setStyleSheet("""
+            #sidebarTitle {
+                font-size: 16px;
+                font-weight: bold;
+                color: #D55FB8;
+                padding: 10px 0;
+                background: transparent;
+            }
+        """)
+        layout.addWidget(title_label)
+        layout.addSpacing(15)
         
         # 导航按钮
         nav_items = [
-            ("工具库", "🏠"),
-            ("工具管理", "🔧"),
-            ("项目", "🎵"),
-            ("设置", "⚙️"),
-            ("关于", "ℹ️")
+            ("工具库", "■"),
+            ("工具管理", "▣"),
+            ("项目", "◆"),
+            ("设置", "⚙"),
+            ("关于", "ⓘ")
         ]
         
         for i, (text, icon) in enumerate(nav_items):
@@ -130,21 +127,6 @@ class Sidebar(QWidget):
         self.buttons[0].setChecked(True)
         
         layout.addStretch()
-        
-        # 底部用户信息
-        user_frame = QFrame()
-        user_frame.setObjectName("userFrame")
-        user_layout = QVBoxLayout(user_frame)
-        
-        user_name = QLabel("👤 Producer")
-        user_name.setObjectName("userName")
-        user_status = QLabel("● Online")
-        user_status.setObjectName("userStatus")
-        
-        user_layout.addWidget(user_name)
-        user_layout.addWidget(user_status)
-        
-        layout.addWidget(user_frame)
     
     def on_button_clicked(self, index):
         """按钮点击处理"""
@@ -173,7 +155,7 @@ class Sidebar(QWidget):
                 parent_layout.removeWidget(self)
         
         # 创建弹出窗口
-        self.popup_window = SidebarPopupWindow(self, "💎 导航栏")
+        self.popup_window = SidebarPopupWindow(self, "导航栏")
         self.popup_window.closed.connect(self.on_popup_closed)
         self.popup_window.show()
         

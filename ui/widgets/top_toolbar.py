@@ -32,13 +32,8 @@ class TopToolbar(QFrame):
         layout.setContentsMargins(15, 5, 15, 5)
         layout.setSpacing(10)
         
-        # Logo
-        logo = QLabel("💎")
-        logo.setObjectName("toolbarLogo")
-        layout.addWidget(logo)
-        
         # 标题
-        title = QLabel("Miku Tool Library")
+        title = QLabel("Tool Library")
         title.setObjectName("toolbarTitle")
         layout.addWidget(title)
         
@@ -47,9 +42,9 @@ class TopToolbar(QFrame):
         # 快速工具按钮
         base_path = os.path.join(os.path.dirname(__file__), '..', '..', 'resources', 'images')
         quick_tools = [
-            ("🖼️ 图片", "image_converter", "图片格式转换器"),
-            ("🎵 音频", "audio_converter", "音频格式转换器"),
-            ("✂️ 视频", "video_cutter", "视频剪辑工具"),
+            ("图片", "image_converter", "图片格式转换器"),
+            ("音频", "audio_converter", "音频格式转换器"),
+            ("视频", "video_cutter", "视频剪辑工具"),
         ]
         
         for text, tool_id, tooltip in quick_tools:

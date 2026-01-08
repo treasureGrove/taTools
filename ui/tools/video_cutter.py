@@ -8,6 +8,12 @@ from PySide6.QtMultimediaWidgets import QVideoWidget
 from pathlib import Path
 import os
 
+# 导入Miku样式
+try:
+    from .miku_tool_style import MIKU_TOOL_STYLE
+except ImportError:
+    MIKU_TOOL_STYLE = ""
+
 class VideoWorker(QThread):
     """视频剪辑工作线程"""
     progress = Signal(int)
@@ -260,6 +266,9 @@ class VideoCutterTool(QWidget):
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(10)
         
+        # 应用Miku赛博朋克样式
+        self.setStyleSheet(MIKU_TOOL_STYLE)
+        
         # 标题
         title = QLabel("✂️ 视频剪辑工具")
         title.setObjectName("toolTitle")
@@ -444,7 +453,7 @@ class VideoCutterTool(QWidget):
         ai_layout.addWidget(self.interpolation_checkbox)
         
         # AI超分辨率
-        self.upscale_checkbox = QCheckBox("🔍 AI超分辨率（智能放大到目标分辨率）")
+        self.upscale_checkbox = QCheckBox("AI超分辨率（智能放大到目标分辨率）")
         self.upscale_checkbox.setObjectName("aiCheckbox")
         self.upscale_checkbox.setToolTip("使用AI超分辨率技术放大视频，提升画质")
         ai_layout.addWidget(self.upscale_checkbox)

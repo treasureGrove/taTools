@@ -51,30 +51,23 @@ class HomePage(QWidget):
         """创建顶部横幅"""
         banner = QFrame()
         banner.setObjectName("mikuBanner")
-        banner.setFixedHeight(180)
+        banner.setFixedHeight(80)
         banner_layout = QVBoxLayout(banner)
         banner_layout.setAlignment(Qt.AlignCenter)
         
         # 标题
-        title = QLabel("💎 初音未来工具库 💎")
+        title = QLabel("工具库")
         title.setObjectName("bannerTitle")
         title.setAlignment(Qt.AlignCenter)
         
         # 副标题
-        subtitle = QLabel("Hatsune Miku Tool Library - 让创作更简单")
+        subtitle = QLabel("让创作更简单")
         subtitle.setObjectName("bannerSubtitle")
         subtitle.setAlignment(Qt.AlignCenter)
-        
-        # 版本和统计
-        stats = QLabel("📦 11个工具  |  ⭐ 3个已上线  |  🎵 开源免费")
-        stats.setObjectName("bannerStats")
-        stats.setAlignment(Qt.AlignCenter)
         
         banner_layout.addWidget(title)
         banner_layout.addSpacing(5)
         banner_layout.addWidget(subtitle)
-        banner_layout.addSpacing(10)
-        banner_layout.addWidget(stats)
         
         return banner
     
@@ -88,7 +81,7 @@ class HomePage(QWidget):
         # 搜索框
         search = QLineEdit()
         search.setObjectName("toolSearchBox")
-        search.setPlaceholderText("🔍 搜索工具...")
+        search.setPlaceholderText("搜索工具...")
         search.setMinimumWidth(300)
         layout.addWidget(search)
         
@@ -125,19 +118,19 @@ class HomePage(QWidget):
         tools = [
             {
                 'id': 'audio_converter',
-                'icon': '🎵',
+                'icon': '♪',
                 'name': '音频格式转换器',
                 'description': '支持多种音频格式互转，保持高音质'
             },
             {
                 'id': 'vocal_separator',
-                'icon': '🎤',
+                'icon': '●',
                 'name': '人声分离工具',
                 'description': '智能分离人声和伴奏，AI技术加持'
             },
             {
                 'id': 'pitch_adjuster',
-                'icon': '🎼',
+                'icon': '♩',
                 'name': '音调调整器',
                 'description': '调整音频音高，支持变速不变调'
             }
@@ -155,31 +148,31 @@ class HomePage(QWidget):
         tools = [
             {
                 'id': 'image_converter',
-                'icon': '🖼️',
+                'icon': '□',
                 'name': '图片格式转换器',
                 'description': '批量转换图片格式，支持拖拽操作'
             },
             {
                 'id': 'image_viewer',
-                'icon': '📷',
+                'icon': '▣',
                 'name': '图片批量预览器',
                 'description': '支持TGA/HDR/EXR等格式，异步加载'
             },
             {
                 'id': 'video_cutter',
-                'icon': '✂️',
+                'icon': '▶',
                 'name': '视频剪辑工具',
                 'description': '快速裁剪视频片段，支持多种格式'
             },
             {
                 'id': 'subtitle_generator',
-                'icon': '💬',
+                'icon': '◆',
                 'name': '字幕生成器',
                 'description': '自动生成字幕，支持多语言识别'
             },
             {
                 'id': 'video_merger',
-                'icon': '🎬',
+                'icon': '●',
                 'name': '视频合并器',
                 'description': '将多个视频无缝合并为一个'
             }
@@ -197,19 +190,19 @@ class HomePage(QWidget):
         tools = [
             {
                 'id': 'csv_analyzer',
-                'icon': '📊',
+                'icon': '■',
                 'name': 'CSV数据分析',
                 'description': '快速分析CSV文件，生成可视化报表'
             },
             {
                 'id': 'json_formatter',
-                'icon': '📝',
+                'icon': '□',
                 'name': 'JSON格式化',
                 'description': '美化和验证JSON数据格式'
             },
             {
                 'id': 'data_cleaner',
-                'icon': '🧹',
+                'icon': '◆',
                 'name': '数据清洗工具',
                 'description': '批量清理和规范化数据'
             }
