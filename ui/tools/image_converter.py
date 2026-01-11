@@ -14,6 +14,7 @@ from utils.image_convert_lib import convert_image
 import shutil
 import subprocess
 from shutil import which
+from .miku_tool_style import MIKU_TOOL_STYLE
 
 
 def _save_with_shrink(img: Image.Image, dst_path: str, fmt: str, quality: int, src_size: int = None, min_quality: int = 30):
@@ -610,6 +611,9 @@ class ImageConverterTool(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(15)
         
+        # 应用Miku赛博朋克样式
+        self.setStyleSheet(MIKU_TOOL_STYLE)
+        
         # 标题
         header = self.create_header()
         layout.addWidget(header)
@@ -707,7 +711,7 @@ class ImageConverterTool(QWidget):
         
         # 图片质量
         quality_header = QHBoxLayout()
-        quality_label = QLabel("⭐ 质量")
+        quality_label = QLabel("质量")
         quality_label.setObjectName("settingLabel")
         self.quality_value = QLabel("95")
         self.quality_value.setObjectName("qualityValue")
@@ -727,7 +731,7 @@ class ImageConverterTool(QWidget):
         layout.addSpacing(8)
         
         # AI Upscaler选项
-        self.upscale_checkbox = QCheckBox("🔍 启用AI Upscaler")
+        self.upscale_checkbox = QCheckBox("启用AI Upscaler")
         self.upscale_checkbox.setObjectName("settingCheckbox")
         self.upscale_checkbox.toggled.connect(self.toggle_upscale_options)
         layout.addWidget(self.upscale_checkbox)

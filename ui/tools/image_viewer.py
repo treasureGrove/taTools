@@ -2,14 +2,20 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                 QFrame, QPushButton, QListWidget, QListWidgetItem,
                                 QFileDialog, QScrollArea, QGridLayout, QProgressBar,
                                 QMessageBox, QComboBox, QSpinBox, QCheckBox, QLineEdit,
-                                QSplitter, QApplication)
+                                QSplitter, QApplication, QListView, QStyledItemDelegate)
 from PySide6.QtCore import Qt, Signal, QThread, QSize, QTimer, QMutex, QWaitCondition, QEvent
 from PySide6.QtWidgets import QSizePolicy
-from PySide6.QtGui import QPixmap, QImage, QIcon
+from PySide6.QtGui import QPixmap, QImage, QIcon, QColor, QStandardItemModel, QStandardItem
 from pathlib import Path
 import os
 import sys
 from collections import deque
+
+# 导入Miku样式
+try:
+    from .miku_tool_style import MIKU_TOOL_STYLE
+except ImportError:
+    MIKU_TOOL_STYLE = ""
 
 # 尝试导入numpy
 try:
@@ -38,6 +44,41 @@ try:
     IMAGEIO_AVAILABLE = True
 except ImportError:
     IMAGEIO_AVAILABLE = False
+
+
+class FileScanWorker(QThread):
+    """异步文件扫描线程"""
+    progress = Signal(int)  # 已找到的文件数量
+    finished = Signal(list)  # 所有文件列表
+    
+    def __init__(self, folder_path, extensions, recursive=False):
+        super().__init__()
+        self.folder_path = folder_path
+        self.extensions = extensions
+        self.recursive = recursive
+        self.is_stopped = False
+
+
+class SingleImageLoader(QThread):
+    """单张图片异步加载线程"""
+    loaded = Signal(int, QPixmap, dict)  # widget_index, pixmap, metadata
+    
+    def __init__(self, widget_index, image_path, thumbnail_size=160):
+        super().__init__()
+        self.widget_index = widget_index
+        self.image_path = image_path
+        self.thumbnail_size = thumbnail_size
+        
+    def run(self):
+        """执行加载"""
+        try:
+            loader = ImageLoaderWorker()
+            loader.thumbnail_size = self.thumbnail_size
+            pixmap, metadata = loader.load_image(self.image_path)
+            if pixmap:
+                self.loaded.emit(self.widget_index, pixmap, metadata)
+        except Exception as e:
+            print(f"[SingleImageLoader] 加载失败 {self.image_path}: {e}")
 
 
 class FileScanWorker(QThread):
@@ -397,7 +438,9 @@ class ImageThumbnail(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
+        # 固定大小，不可拉伸（像RenderDoc一样）
         self.setFixedSize(self.cell_size, self.cell_size)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         
         # 图片标签 - 使用统一背景并将传入 pixmap 绘制到该背景上，避免透明或边界产生白色条纹
         self.image_label = QLabel()
@@ -460,14 +503,27 @@ class ImageThumbnail(QWidget):
     
     def update_thumbnail(self, pixmap, metadata):
         """更新缩略图（用于虚拟滚动）"""
-        self._orig_pixmap = pixmap
-        composed = self._compose_thumbnail(pixmap, QSize(self.cell_size, self.cell_size))
-        self.image_label.setPixmap(composed)
-        self.metadata = metadata
-        
-        # 更新信息
-        info_text = f"{metadata.get('size', 'N/A')} | {metadata.get('format', 'N/A')}"
-        self.info_label.setText(info_text)
+        try:
+            print(f"[UpdateThumb] Updating thumbnail for {self.image_path}, pixmap valid={not pixmap.isNull()}")
+            self._orig_pixmap = pixmap
+            composed = self._compose_thumbnail(pixmap, QSize(self.cell_size, self.cell_size))
+            self.image_label.setPixmap(composed)
+            self.metadata = metadata
+            
+            # 更新信息
+            info_text = f"{metadata.get('size', 'N/A')} | {metadata.get('format', 'N/A')}"
+            self.info_label.setText(info_text)
+            
+            # 强制重绘 - 确保立即显示
+            self.image_label.repaint()
+            self.repaint()
+            QApplication.processEvents()  # 强制处理事件
+            
+            print(f"[UpdateThumb] Update complete for {Path(self.image_path).name}, visible={self.isVisible()}, size={self.size().width()}x{self.size().height()}")
+        except Exception as e:
+            print(f"[UpdateThumb] ERROR updating thumbnail: {e}")
+            import traceback
+            traceback.print_exc()
         
     def mousePressEvent(self, event):
         """鼠标点击事件"""
@@ -498,6 +554,10 @@ class ImageThumbnail(QWidget):
             x = (w - new_w) // 2
             y = (h - new_h) // 2
             painter.drawPixmap(x, y, scaled)
+        else:
+            # 如果没有pixmap，绘制一个加载指示器
+            painter.setPen(QColor(128, 128, 128))
+            painter.drawText(target.rect(), Qt.AlignCenter, "Loading...")
 
         painter.end()
         return target
@@ -546,14 +606,19 @@ class ImageViewerTool(QWidget):
         self.current_preview_path = None
         self.current_metadata = {}
         
+        # 应用Miku赛博朋克样式
+        self.setStyleSheet(MIKU_TOOL_STYLE)
+        
         # 虚拟滚动相关 - 使用QListWidget内置虚拟化
         from collections import OrderedDict
         self.thumbnail_cache = OrderedDict()  # LRU缓存已加载的缩略图
-        self.max_cache_size = 500  # 最多缓存500个缩略图
+        self.max_cache_size = 2000  # 增加缓存到2000个缩略图，支持快速滚动
         
         # 真正的虚拟滚动：只创建可见的项
         self.use_virtual_list = False  # 是否使用虚拟列表（大量图片时自动启用）
         self.virtual_threshold = 5000  # 超过5000张图片启用虚拟模式
+        self._virtual_range = None  # 当前虚拟范围 (first_idx, last_idx)
+        self._widget_index_map = {}  # 图片索引 -> widget的映射
         
         self.setup_ui()
         
@@ -583,17 +648,31 @@ class ImageViewerTool(QWidget):
         
         # 分割器：左边缩略图列表，右边大图预览
         splitter = QSplitter(Qt.Horizontal)
+        splitter.setHandleWidth(3)  # 设置拖动条宽度
         
-        # 左侧：缩略图网格
-        self.thumbnail_scroll = self._create_thumbnail_area()
-        splitter.addWidget(self.thumbnail_scroll)
+        # 左侧：缩略图网格（QListView虚拟滚动）
+        self.thumbnail_view = self._create_thumbnail_area()
+        # 设置最小宽度确保能显示3列（约540px）
+        self.thumbnail_view.setMinimumWidth(540)
+        splitter.addWidget(self.thumbnail_view)
         
         # 右侧：大图预览
         self.preview_area = self._create_preview_area()
+        # 设置预览区域的最小宽度
+        self.preview_area.setMinimumWidth(400)
         splitter.addWidget(self.preview_area)
         
-        splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 3)
+        # 设置拉伸因子：缩略图55, 预览45 (便于显示3列)
+        splitter.setStretchFactor(0, 55)
+        splitter.setStretchFactor(1, 45)
+        # 防止左侧区域被完全折叠
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, False)
+        # 保存splitter引用，以便在需要时恢复比例
+        self.main_splitter = splitter
+        
+        # 延迟设置初始尺寸，确保布局完成后再设置
+        QTimer.singleShot(100, lambda: self._init_splitter_sizes())
         
         layout.addWidget(splitter, 1)
         
@@ -719,7 +798,7 @@ class ImageViewerTool(QWidget):
         layout.addWidget(self.format_combo)
         
         # 文件名搜索
-        search_label = QLabel("🔍 搜索:")
+        search_label = QLabel("搜索:")
         search_label.setStyleSheet("color: white;")
         layout.addWidget(search_label)
         
@@ -747,15 +826,42 @@ class ImageViewerTool(QWidget):
         return frame
     
     def _create_thumbnail_area(self):
-        """创建缩略图网格区域"""
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(False)  # 必须False，否则无法设置固定高度
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setStyleSheet("""
-            QScrollArea {
+        """创建缩略图网格区域 - 使用QListView原生虚拟滚动"""
+        from PySide6.QtWidgets import QListView, QStyledItemDelegate
+        from PySide6.QtGui import QStandardItemModel, QStandardItem
+        from PySide6.QtCore import QSize
+        
+        # 使用QListView替代QScrollArea+QGridLayout
+        self.thumbnail_view = QListView()
+        self.thumbnail_view.setViewMode(QListView.IconMode)  # 图标模式（网格布局）
+        self.thumbnail_view.setResizeMode(QListView.Adjust)  # 自动调整
+        self.thumbnail_view.setUniformItemSizes(True)  # 所有item相同大小（性能优化）
+        self.thumbnail_view.setSpacing(8)
+        self.thumbnail_view.setWordWrap(True)
+        self.thumbnail_view.setMovement(QListView.Static)  # 禁止拖动
+        self.thumbnail_view.setSelectionMode(QListView.SingleSelection)
+        self.thumbnail_view.setTextElideMode(Qt.ElideMiddle)  # 文本过长时中间省略
+        
+        # 设置样式
+        self.thumbnail_view.setStyleSheet("""
+            QListView {
                 background-color: #1e1e1e;
                 border: 2px solid #555;
                 border-radius: 10px;
+            }
+            QListView::item {
+                background-color: #2b2b2b;
+                border: 2px solid #444;
+                border-radius: 6px;
+                padding: 5px;
+            }
+            QListView::item:hover {
+                border-color: #0078d4;
+                background-color: #333;
+            }
+            QListView::item:selected {
+                border-color: #0078d4;
+                background-color: #1e3a5f;
             }
             QScrollBar:vertical {
                 background-color: #2b2b2b;
@@ -770,102 +876,331 @@ class ImageViewerTool(QWidget):
             QScrollBar::handle:vertical:hover {
                 background-color: #0078d4;
             }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0px;
-            }
         """)
         
-        # 连接滚动信号
-        scroll.verticalScrollBar().valueChanged.connect(self.on_scroll_changed)
-        # 安装事件过滤器以监听视口尺寸变化，从而实现响应式重排
-        scroll.viewport().installEventFilter(self)
+        # 创建Model
+        self.thumbnail_model = QStandardItemModel()
+        self.thumbnail_view.setModel(self.thumbnail_model)
         
-        # 设置滚动模式为像素滚动（更平滑）
-        scroll.verticalScrollBar().setSingleStep(20)
+        # 连接点击事件
+        self.thumbnail_view.clicked.connect(self.on_thumbnail_clicked)
         
-        # 容器widget
-        container = QWidget()
-        self.thumbnail_container = container
-        self.thumbnail_layout = QGridLayout(container)
-        self.thumbnail_layout.setSpacing(8)
-        self.thumbnail_layout.setContentsMargins(8, 8, 8, 8)
+        return self.thumbnail_view
+    
+    def on_thumbnail_clicked(self, index):
+        """缩略图点击事件"""
+        try:
+            item = self.thumbnail_model.itemFromIndex(index)
+            if item:
+                image_path = item.data(Qt.UserRole)
+                self.show_preview(image_path)
+        except Exception as e:
+            print(f"点击缩略图失败: {e}")
+    
+    def on_listview_scrolled(self, value):
+        """QListView滚动事件 - 延迟加载可见项"""
+        print(f"[Scroll] 滚动条值变化: {value}")
         
-        scroll.setWidget(container)
+        if hasattr(self, 'scroll_timer'):
+            self.scroll_timer.stop()
+        else:
+            self.scroll_timer = QTimer(self)
+            self.scroll_timer.setSingleShot(True)
+            self.scroll_timer.timeout.connect(self.load_visible_items)
         
-        return scroll
+        self.scroll_timer.start(100)  # 减少到100ms，更快响应
+    
+    def load_visible_items(self):
+        """加载当前可见的缩略图（QListView自动虚拟滚动）"""
+        try:
+            print(f"\n=== load_visible_items 被调用 ===")
+            print(f"缓存数量: {len(self.thumbnail_cache)}")
+            print(f"Model行数: {self.thumbnail_model.rowCount()}")
+            
+            # 获取可见范围
+            rect = self.thumbnail_view.viewport().rect()
+            print(f"视口矩形: {rect}")
+            
+            top_index = self.thumbnail_view.indexAt(rect.topLeft())
+            bottom_index = self.thumbnail_view.indexAt(rect.bottomRight())
+            
+            print(f"顶部索引: valid={top_index.isValid()}, row={top_index.row() if top_index.isValid() else 'N/A'}")
+            print(f"底部索引: valid={bottom_index.isValid()}, row={bottom_index.row() if bottom_index.isValid() else 'N/A'}")
+            
+            if not top_index.isValid() or not bottom_index.isValid():
+                print("索引无效，尝试加载前100个item")
+                # 如果没有可见索引，加载前面更多的items
+                start_row = 0
+                end_row = min(99, self.thumbnail_model.rowCount() - 1)
+            else:
+                start_row = top_index.row()
+                end_row = bottom_index.row()
+            
+            # 预加载更多行
+            preload = 50  # 增加预加载范围
+            start_row = max(0, start_row - preload)
+            end_row = min(self.thumbnail_model.rowCount() - 1, end_row + preload)
+            
+            print(f"加载范围: {start_row} 到 {end_row}")
+            
+            # 异步加载图片
+            load_count = 0
+            for row in range(start_row, end_row + 1):
+                item = self.thumbnail_model.item(row)
+                
+                if row < 3:  # 只打印前3个的详细信息
+                    print(f"  检查 row={row}, item={item is not None}")
+                
+                if item:
+                    image_path = item.data(Qt.UserRole)
+                    
+                    if row < 3:
+                        print(f"    image_path={image_path if image_path else 'None'}")
+                        print(f"    在缓存中={image_path in self.thumbnail_cache if image_path else 'N/A'}")
+                    
+                    # 跳过已加载的
+                    if image_path in self.thumbnail_cache:
+                        continue
+                    
+                    # 限制并发加载数量
+                    if load_count >= 100:  # 增加到100个并发
+                        break
+                    
+                    # 异步加载
+                    self.load_item_thumbnail_async(row, image_path)
+                    load_count += 1
+            
+            print(f"  总共触发 {load_count} 个异步加载任务")
+                
+        except Exception as e:
+            print(f"加载可见items失败: {e}")
+    
+    def load_item_thumbnail_async(self, row, image_path):
+        """异步加载单个item的缩略图"""
+        try:
+            print(f"[LoadAsync] 启动加载 row={row}, path={os.path.basename(image_path)}")
+            
+            # 创建加载线程
+            loader_thread = SingleImageLoader(row, image_path, 160)
+            loader_thread.loaded.connect(self.on_item_thumbnail_loaded)
+            
+            # 清理回调
+            def cleanup():
+                if hasattr(self, '_loader_threads') and loader_thread in self._loader_threads:
+                    self._loader_threads.remove(loader_thread)
+            
+            loader_thread.finished.connect(cleanup)
+            
+            # 保存线程引用
+            if not hasattr(self, '_loader_threads'):
+                self._loader_threads = []
+            self._loader_threads.append(loader_thread)
+            
+            # 启动线程
+            loader_thread.start()
+            
+        except Exception as e:
+            print(f"启动异步加载失败 {image_path}: {e}")
+    
+    def on_item_thumbnail_loaded(self, row, pixmap, metadata):
+        """item缩略图加载完成"""
+        try:
+            print(f"[OnLoaded] row={row}, pixmap isNull={pixmap.isNull() if pixmap else 'None'}")
+            
+            if pixmap and not pixmap.isNull():
+                item = self.thumbnail_model.item(row)
+                if item:
+                    image_path = item.data(Qt.UserRole)
+                    
+                    # 更新icon
+                    item.setIcon(QIcon(pixmap))
+                    
+                    # 更新tooltip
+                    size_info = metadata.get('size', '未知')
+                    format_info = metadata.get('format', '未知')
+                    item.setToolTip(f"{os.path.basename(image_path)}\n{size_info}\n{format_info}")
+                    
+                    # 缓存
+                    self.thumbnail_cache[image_path] = (pixmap, metadata)
+                    
+                    print(f"[OnLoaded] ✅ 成功更新 row={row}, icon已设置")
+                else:
+                    print(f"[OnLoaded] ❌ item is None for row={row}")
+            else:
+                print(f"[OnLoaded] ❌ pixmap 为空或null")
+                    
+        except Exception as e:
+            import traceback
+            print(f"更新item缩略图失败: {e}")
+            traceback.print_exc()
 
     def eventFilter(self, obj, event):
-        """监听缩略图视口大小变化并触发重排"""
+        """监听viewport事件"""
         try:
-            if obj is self.thumbnail_scroll.viewport() and event.type() == QEvent.Resize:
+            # QListView viewport的滚动事件
+            if hasattr(self, 'thumbnail_view') and obj is self.thumbnail_view.viewport():
+                # 监听Paint事件（表示viewport内容更新，可能是滚动导致的）
+                if event.type() == QEvent.Paint:
+                    # 延迟加载，避免在绘制时阻塞
+                    if not hasattr(self, '_paint_load_timer'):
+                        self._paint_load_timer = QTimer(self)
+                        self._paint_load_timer.setSingleShot(True)
+                        self._paint_load_timer.timeout.connect(self.load_visible_items)
+                    
+                    if not self._paint_load_timer.isActive():
+                        self._paint_load_timer.start(200)
+            
+            # 旧的thumbnail_scroll viewport resize事件（如果还在使用）
+            if hasattr(self, 'thumbnail_scroll') and obj is self.thumbnail_scroll.viewport() and event.type() == QEvent.Resize:
                 # 延迟一点以避免频繁重排
                 QTimer.singleShot(80, self.relayout_thumbnails)
-        except Exception:
-            pass
+                # 虚拟模式下，viewport宽度变化会改变列数，需要重新加载
+                if self.use_virtual_list:
+                    QTimer.singleShot(100, self.load_visible_thumbnails)
+            
+            # 预览标签resize事件
+            elif obj is self.preview_label and event.type() == QEvent.Resize:
+                # 当预览区域大小改变时，重新缩放当前图片
+                if hasattr(self, 'original_pixmap') and self.original_pixmap:
+                    # 延迟一点以获取正确的新尺寸
+                    QTimer.singleShot(50, self.rescale_preview)
+        except Exception as e:
+            print(f"eventFilter错误: {e}")
 
         return super().eventFilter(obj, event)
+    
+    def rescale_preview(self):
+        """重新缩放预览图片以适应新的预览区域大小"""
+        try:
+            if hasattr(self, 'original_pixmap') and self.original_pixmap:
+                print("预览区域大小改变，重新缩放图片")
+                filtered_pixmap = self.apply_channel_filter(self.original_pixmap)
+                scaled_pixmap = self.scale_preview_pixmap(filtered_pixmap)
+                self.preview_label.setPixmap(scaled_pixmap)
+        except Exception as e:
+            print(f"重新缩放预览图片失败: {e}")
 
     def relayout_thumbnails(self):
         """根据当前视口宽度重新计算列数并重新排列缩略图widgets（支持虚拟/正常两种模式）"""
-        if not hasattr(self, 'thumbnail_widgets') or not self.thumbnail_widgets:
+        if not self.image_paths:
             return
-
-        # 参考占位与边距计算每列宽度
-        thumbnail_width = 170
+        
         spacing = self.thumbnail_layout.spacing()
         viewport_w = self.thumbnail_scroll.viewport().width()
-        cols = max(1, max(1, viewport_w // thumbnail_width))
-
-        # 重新布局：移除所有widget再按新列添加
-        # 保存顺序
-        widgets = list(self.thumbnail_widgets)
-
-        # 清空布局但不删除widgets
-        while self.thumbnail_layout.count():
-            item = self.thumbnail_layout.takeAt(0)
-            # don't delete widget here
-
-        # 重新添加
-        # 计算单元格大小（保持方形）
         desired = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
         cols = max(1, viewport_w // max(1, desired))
         cell_size = max(80, (viewport_w - (cols + 1) * spacing) // max(1, cols))
-
-        for idx, widget in enumerate(widgets):
-            # update widget cell size if supported
-            try:
-                # enforce fixed size policy to avoid layout compression/overlap
-                widget.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-                if hasattr(widget, 'set_cell_size'):
-                    widget.set_cell_size(cell_size)
-                else:
-                    widget.setFixedSize(cell_size, cell_size)
-            except Exception:
-                pass
-
-            row = idx // cols
-            col = idx % cols
-            self.thumbnail_layout.addWidget(widget, row, col)
-
-        # 确保网格列宽/行高和容器尺寸正确，避免重叠
-        # 设置每列最小宽度，行最小高度
-        try:
-            for c in range(cols):
-                self.thumbnail_layout.setColumnMinimumWidth(c, cell_size)
+        
+        print(f"relayout_thumbnails: viewport_w={viewport_w}, cols={cols}, cell_size={cell_size}")
+        
+        # 虚拟模式：清空并重新加载可见范围（避免位置错误）
+        if self.use_virtual_list and hasattr(self, '_widget_index_map'):
+            print(f"虚拟模式：清空所有widget并重新加载可见范围")
+            
+            # 清空所有现有widget
+            for widget in list(self._widget_index_map.values()):
+                self.thumbnail_layout.removeWidget(widget)
+                if widget in self.thumbnail_widgets:
+                    self.thumbnail_widgets.remove(widget)
+                widget.deleteLater()
+            
+            self._widget_index_map.clear()
+            self._virtual_range = None
+            
+            # 更新容器尺寸
             rows = (len(self.image_paths) + cols - 1) // cols
-            for r in range(rows):
-                # add spacing to row height to avoid vertical overlap in single-column layouts
-                self.thumbnail_layout.setRowMinimumHeight(r, cell_size + spacing)
-
-            # always adjust the container size to fit the grid (prevents compression/overlap)
             total_height = rows * (cell_size + spacing) + spacing
-            container_width = max(self.thumbnail_scroll.viewport().width(), cols * (cell_size + spacing) + spacing)
+            container_width = max(viewport_w, cols * (cell_size + spacing))
             self.thumbnail_container.setFixedSize(container_width, total_height)
-            # request geometry update
+            print(f"虚拟模式容器尺寸更新: {container_width}x{total_height}, 总行数={rows}, cell_size={cell_size}")
+            
+            # 强制更新几何信息
             self.thumbnail_container.updateGeometry()
-            self.thumbnail_container.adjustSize()
-        except Exception:
-            pass
+            QApplication.processEvents()
+            
+            # 立即重新加载可见范围
+            print("立即重新加载可见范围")
+            QTimer.singleShot(10, self.load_visible_thumbnails)
+            return
+        
+        # 虚拟模式：只重新布局可见的widget（旧代码，已废弃）
+        if False and self.use_virtual_list and hasattr(self, '_widget_index_map'):
+            print(f"虚拟模式重新布局: {len(self._widget_index_map)} 个widget")
+            
+            # 清空布局但不删除widgets
+            while self.thumbnail_layout.count():
+                item = self.thumbnail_layout.takeAt(0)
+            
+            # 重新布局_widget_index_map中的widget
+            for image_idx, widget in self._widget_index_map.items():
+                try:
+                    widget.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                    if hasattr(widget, 'set_cell_size'):
+                        widget.set_cell_size(cell_size)
+                    else:
+                        widget.setFixedSize(cell_size, cell_size)
+                    
+                    # 根据图片索引计算网格位置
+                    row = image_idx // cols
+                    col = image_idx % cols
+                    self.thumbnail_layout.addWidget(widget, row, col)
+                except Exception as e:
+                    print(f"重新布局widget {image_idx} 失败: {e}")
+            
+            # 更新容器尺寸 - 虚拟模式下必须使用全部图片数量来正确计算滚动条
+            rows = (len(self.image_paths) + cols - 1) // cols
+            total_height = rows * (cell_size + spacing) + spacing
+            container_width = max(viewport_w, cols * (cell_size + spacing))
+            self.thumbnail_container.setFixedSize(container_width, total_height)
+            print(f"虚拟模式容器尺寸更新: {container_width}x{total_height}, 总行数={rows}, cell_size={cell_size}")
+            
+            # 强制更新几何信息和重绘
+            self.thumbnail_container.updateGeometry()
+            self.thumbnail_scroll.viewport().update()
+            QApplication.processEvents()
+            
+            # 调试：检查第一个widget的位置
+            if self._widget_index_map:
+                first_idx = min(self._widget_index_map.keys())
+                first_widget = self._widget_index_map[first_idx]
+                print(f"[Relayout] 第一个widget[{first_idx}]重新布局后: pos={first_widget.pos()}, geometry={first_widget.geometry()}")
+            
+        # 正常模式：重新布局所有widget
+        else:
+            if not hasattr(self, 'thumbnail_widgets') or not self.thumbnail_widgets:
+                return
+            
+            print(f"正常模式重新布局: {len(self.thumbnail_widgets)} 个widget")
+            widgets = list(self.thumbnail_widgets)
+
+            # 清空布局但不删除widgets
+            while self.thumbnail_layout.count():
+                item = self.thumbnail_layout.takeAt(0)
+
+            # 重新添加
+            for idx, widget in enumerate(widgets):
+                try:
+                    widget.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                    if hasattr(widget, 'set_cell_size'):
+                        widget.set_cell_size(cell_size)
+                    else:
+                        widget.setFixedSize(cell_size, cell_size)
+                except Exception:
+                    pass
+
+                row = idx // cols
+                col = idx % cols
+                self.thumbnail_layout.addWidget(widget, row, col)
+
+            # 更新容器尺寸
+            rows = (len(self.image_paths) + cols - 1) // cols
+            total_height = rows * (cell_size + spacing) + spacing
+            container_width = max(viewport_w, cols * (cell_size + spacing))
+            self.thumbnail_container.setFixedSize(container_width, total_height)
+        
+        # 强制更新
+        self.thumbnail_container.updateGeometry()
+        QApplication.processEvents()
     
     def _create_preview_area(self):
         """创建大图预览区域"""
@@ -877,6 +1212,8 @@ class ImageViewerTool(QWidget):
                 border-radius: 10px;
             }
         """)
+        # 设置frame的尺寸策略，允许压缩但有最小尺寸
+        frame.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         
         layout = QVBoxLayout(frame)
         layout.setContentsMargins(10, 10, 10, 10)
@@ -894,7 +1231,12 @@ class ImageViewerTool(QWidget):
                 border: 2px dashed #555;
             }
         """)
-        self.preview_label.setMinimumSize(400, 400)
+        # 设置一个较小的最小尺寸，避免挤压左侧缩略图区域
+        self.preview_label.setMinimumSize(300, 300)
+        self.preview_label.setScaledContents(False)  # 不自动拉伸，手动控制
+        self.preview_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        # 安装事件过滤器以监听尺寸变化
+        self.preview_label.installEventFilter(self)
         layout.addWidget(self.preview_label, 1)
         
         # 图片信息
@@ -1066,6 +1408,30 @@ class ImageViewerTool(QWidget):
         if folder:
             self.folder_input.setText(folder)
     
+    def _init_splitter_sizes(self):
+        """初始化splitter尺寸（在布局完成后调用）"""
+        try:
+            total_width = self.main_splitter.width()
+            if total_width > 100:  # 确保已经有有效的宽度
+                # 计算左边能容纳3列缩略图的宽度
+                # 缩略图160 + 边距16 + 文字 = 约180px/列
+                # 3列 = 540px，加上滚动条和边距 = 约580px
+                desired_left_width = 580
+                
+                # 确保左边至少580px，右边至少400px
+                if total_width >= 980:  # 足够宽
+                    left_width = desired_left_width
+                    right_width = total_width - left_width
+                else:
+                    # 窗口较小时，左边占55%确保3列
+                    left_width = max(540, int(total_width * 0.55))
+                    right_width = total_width - left_width
+                
+                self.main_splitter.setSizes([left_width, right_width])
+                print(f"初始化splitter尺寸: 左={left_width}, 右={right_width}, 总={total_width} (目标3列)")
+        except Exception as e:
+            print(f"初始化splitter尺寸失败: {e}")
+    
     def load_images(self):
         """异步扫描文件夹（不阻塞UI）"""
         folder_path = self.folder_input.text().strip()
@@ -1079,10 +1445,13 @@ class ImageViewerTool(QWidget):
             QMessageBox.warning(self, "警告", "文件夹路径不存在")
             return
         
+        print(f"[LoadImages] 开始加载文件夹: {folder_path}")
+        
         # 清空之前的数据
         self.clear_thumbnails()
-        self.thumbnail_cache.clear()
         self.image_paths.clear()
+        
+        print(f"[LoadImages] 清空完成，缓存数量: {len(self.thumbnail_cache)}")
         
         self.current_folder = folder_path
         self.load_btn.setEnabled(False)
@@ -1119,7 +1488,7 @@ class ImageViewerTool(QWidget):
         QApplication.processEvents()  # 让UI响应
     
     def on_scan_finished(self, all_files):
-        """扫描完成"""
+        """扫描完成 - 使用QListView原生虚拟滚动"""
         try:
             # 排序
             all_files.sort(key=lambda x: os.path.basename(x).lower())
@@ -1132,20 +1501,156 @@ class ImageViewerTool(QWidget):
                 self.status_label.setText("未找到图片")
                 return
             
-            import time
-            scan_time = time.time()
+            # 清空旧数据
+            print(f"[OnScanFinished] 清空前缓存数量: {len(self.thumbnail_cache)}")
+            self.thumbnail_model.clear()
+            self.thumbnail_cache.clear()
+            print(f"[OnScanFinished] 清空后缓存数量: {len(self.thumbnail_cache)}")
             
-            # 快速创建占位符（或启用虚拟模式）
-            self.create_thumbnail_placeholders()
+            # 设置缩略图大小
+            cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
+            self.thumbnail_view.setIconSize(QSize(cell_size, cell_size))
+            
+            # 创建占位符item - QListView会自动虚拟滚动
+            placeholder_pixmap = QPixmap(cell_size, cell_size)
+            placeholder_pixmap.fill(QColor(60, 60, 60))
+            placeholder_icon = QIcon(placeholder_pixmap)
+            
+            print(f"开始添加 {len(self.image_paths)} 个items到model...")
+            
+            for i, image_path in enumerate(self.image_paths):
+                item = QStandardItem()
+                item.setIcon(placeholder_icon)
+                item.setText(os.path.basename(image_path))
+                item.setData(image_path, Qt.UserRole)  # 存储完整路径
+                item.setData(i, Qt.UserRole + 1)  # 存储索引
+                item.setSizeHint(QSize(cell_size + 16, cell_size + 40))  # 包含文字高度
+                self.thumbnail_model.appendRow(item)
+                
+                # 每1000个打印一次进度
+                if (i + 1) % 1000 == 0:
+                    print(f"  已添加 {i + 1}/{len(self.image_paths)} 个items")
+                    QApplication.processEvents()  # 保持UI响应
+            
+            print(f"✅ 完成！Model中共有 {self.thumbnail_model.rowCount()} 个items")
+            
+            # 强制更新布局
+            self.thumbnail_view.updateGeometry()
+            QApplication.processEvents()
+            
+            # 连接滚动条信号
+            scrollbar = self.thumbnail_view.verticalScrollBar()
+            scrollbar.valueChanged.connect(self.on_thumbnail_scroll)
+            print(f"[Setup] 滚动条已连接: max={scrollbar.maximum()}")
+            
+            # 立即加载第一屏可见的items
+            QTimer.singleShot(100, self.load_visible_thumbnails_simple)
             
             self.load_btn.setEnabled(True)
-            self.status_label.setText(f"就绪 - 共 {len(self.image_paths)} 张图片（滚动时自动加载）")
+            self.status_label.setText(f"就绪 - 共 {len(self.image_paths)} 张图片")
             
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             QMessageBox.critical(self, "错误", f"加载失败: {str(e)}")
             self.load_btn.setEnabled(True)
             self.status_label.setText("加载失败")
+    
+    def on_thumbnail_scroll(self, value):
+        """滚动条变化时触发加载"""
+        # 延迟加载，避免滚动时频繁触发
+        if not hasattr(self, '_scroll_load_timer'):
+            self._scroll_load_timer = QTimer(self)
+            self._scroll_load_timer.setSingleShot(True)
+            self._scroll_load_timer.timeout.connect(self.load_visible_thumbnails_simple)
         
+        self._scroll_load_timer.stop()
+        self._scroll_load_timer.start(200)  # 200ms延迟
+    
+    def load_visible_thumbnails_simple(self):
+        """简化版：加载可见的缩略图（类似文件管理器）"""
+        try:
+            # 计算可见范围 - 使用列数和行高
+            cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
+            spacing = 8
+            viewport_width = self.thumbnail_view.viewport().width()
+            viewport_height = self.thumbnail_view.viewport().height()
+            
+            # 计算列数
+            item_width = cell_size + spacing + 16  # 包含文字和边距
+            cols = max(1, viewport_width // item_width)
+            
+            # 计算行高
+            item_height = cell_size + 40 + spacing  # 包含文字高度
+            
+            # 获取滚动位置
+            scroll_value = self.thumbnail_view.verticalScrollBar().value()
+            
+            # 计算可见的行范围
+            first_visible_row = max(0, scroll_value // item_height)
+            visible_rows = (viewport_height // item_height) + 2  # 多加载2行
+            last_visible_row = first_visible_row + visible_rows
+            
+            # 计算item索引范围
+            start_idx = first_visible_row * cols
+            end_idx = min(last_visible_row * cols, self.thumbnail_model.rowCount())
+            
+            print(f"\n[LoadVisible] 滚动位置={scroll_value}, 可见行={first_visible_row}-{last_visible_row}, 列数={cols}")
+            print(f"[LoadVisible] 加载范围: {start_idx} 到 {end_idx}")
+            
+            # 加载可见范围的items
+            load_count = 0
+            for row in range(start_idx, end_idx):
+                item = self.thumbnail_model.item(row)
+                if item:
+                    image_path = item.data(Qt.UserRole)
+                    if image_path and image_path not in self.thumbnail_cache:
+                        self.load_item_thumbnail_async(row, image_path)
+                        load_count += 1
+                        
+                        # 限制并发数
+                        if load_count >= 50:
+                            break
+            
+            if load_count > 0:
+                print(f"[LoadVisible] 启动 {load_count} 个加载任务")
+                
+        except Exception as e:
+            import traceback
+            print(f"加载可见缩略图失败: {e}")
+            traceback.print_exc()
+    
+    def start_batch_loading(self):
+        """批量加载缩略图 - 从头开始按批次加载"""
+        print(f"\n=== 开始批量加载缩略图 ===")
+        
+        if not hasattr(self, '_batch_load_index'):
+            self._batch_load_index = 0
+        
+        # 每批加载100个
+        batch_size = 100
+        start_idx = self._batch_load_index
+        end_idx = min(start_idx + batch_size, self.thumbnail_model.rowCount())
+        
+        print(f"批次加载: {start_idx} 到 {end_idx}")
+        
+        for row in range(start_idx, end_idx):
+            item = self.thumbnail_model.item(row)
+            if item:
+                image_path = item.data(Qt.UserRole)
+                if image_path and image_path not in self.thumbnail_cache:
+                    self.load_item_thumbnail_async(row, image_path)
+        
+        self._batch_load_index = end_idx
+        
+        # 如果还有更多，继续下一批
+        if end_idx < self.thumbnail_model.rowCount():
+            QTimer.singleShot(500, self.start_batch_loading)
+            self.status_label.setText(f"正在加载缩略图 {end_idx}/{self.thumbnail_model.rowCount()}")
+        else:
+            print("批量加载完成")
+            self.status_label.setText(f"就绪 - 共 {len(self.image_paths)} 张图片")
+    
     def scan_images(self, folder_path):
         self.image_paths.clear()
         
@@ -1288,19 +1793,22 @@ class ImageViewerTool(QWidget):
         if len(self.image_paths) > self.virtual_threshold:
             print(f"图片数量 {len(self.image_paths)} 超过 {self.virtual_threshold}，使用虚拟模式")
             self.use_virtual_list = True
+            # 重置虚拟模式状态
+            self._virtual_range = None
+            self._widget_index_map = {}
             self.status_label.setText(f"已扫描 {len(self.image_paths)} 张图片，请滚动查看")
             
-            # 设置容器的正确高度
-            thumbnail_width = 170
-            thumbnail_height = 220
-            cols = max(1, self.thumbnail_scroll.width() // thumbnail_width)
+            # 设置容器的正确高度（使用当前cell_size）
+            cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
+            cols = max(1, self.thumbnail_scroll.viewport().width() // cell_size)
             rows = (len(self.image_paths) + cols - 1) // cols
             
-            # 设置容器高度为总行数*行高（固定宽度）
-            total_height = rows * thumbnail_height + 16
+            # 设置容器高度为总行数*行高（考虑间距）
+            spacing = self.thumbnail_layout.spacing()
+            total_height = rows * (cell_size + spacing) + spacing
             container_width = self.thumbnail_scroll.viewport().width()
             
-            print(f"虚拟模式：列数={cols}, 行数={rows}, 容器尺寸={container_width}x{total_height}")
+            print(f"虚拟模式：cell_size={cell_size}, spacing={spacing}, 列数={cols}, 行数={rows}, 容器尺寸={container_width}x{total_height}")
             
             # 必须先设置固定尺寸
             self.thumbnail_container.setFixedSize(container_width, total_height)
@@ -1308,6 +1816,7 @@ class ImageViewerTool(QWidget):
             print(f"设置后容器尺寸: {self.thumbnail_container.width()} x {self.thumbnail_container.height()}")
             
             # 只加载第一屏
+            print(f"100ms后将调用load_visible_thumbnails加载第一屏...")
             QTimer.singleShot(100, self.load_visible_thumbnails)
             return
         
@@ -1343,12 +1852,13 @@ class ImageViewerTool(QWidget):
         # 确保容器尺寸匹配网格内容，这样 QScrollArea 能正确显示子项
         try:
             cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
+            spacing = self.thumbnail_layout.spacing()
             cols = max(1, self.thumbnail_scroll.viewport().width() // max(1, cell_size))
             rows = (len(self.image_paths) + cols - 1) // cols
-            total_height = rows * cell_size + 16
-            container_width = max(self.thumbnail_scroll.viewport().width(), cols * cell_size)
+            total_height = rows * (cell_size + spacing) + spacing
+            container_width = max(self.thumbnail_scroll.viewport().width(), cols * (cell_size + spacing))
             self.thumbnail_container.setFixedSize(container_width, total_height)
-            print(f"设置容器固定尺寸: {container_width} x {total_height}")
+            print(f"设置容器固定尺寸: {container_width} x {total_height} (spacing={spacing})")
         except Exception:
             pass
 
@@ -1366,9 +1876,9 @@ class ImageViewerTool(QWidget):
         
         # 使用方形单元格尺寸
         cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
-        thumbnail_width = cell_size
-        thumbnail_height = cell_size
-        cols = max(1, self.thumbnail_scroll.width() // max(1, thumbnail_width))
+        spacing = self.thumbnail_layout.spacing()
+        row_height = cell_size + spacing  # 每行的实际高度（包括间距）
+        cols = max(1, self.thumbnail_scroll.viewport().width() // max(1, cell_size))
         
         scroll_area = self.thumbnail_scroll
         scroll_value = scroll_area.verticalScrollBar().value()
@@ -1377,15 +1887,16 @@ class ImageViewerTool(QWidget):
         
         print(f"滚动条: 当前={scroll_value}, 最大={scroll_max}, 视口高度={viewport_height}")
         print(f"容器尺寸: {self.thumbnail_container.width()} x {self.thumbnail_container.height()}")
+        print(f"row_height={row_height} (cell_size={cell_size} + spacing={spacing})")
         
-        first_visible_row = max(0, scroll_value // thumbnail_height)
+        first_visible_row = max(0, scroll_value // row_height)
         last_visible_row = min(
-            (scroll_value + viewport_height) // thumbnail_height + 1,
+            (scroll_value + viewport_height) // row_height + 1,
             (len(self.image_paths) + cols - 1) // cols
         )
         
-        # 预加载2行
-        preload_rows = 2
+        # 预加载更多行以支持快速滚动
+        preload_rows = 5
         first_load_row = max(0, first_visible_row - preload_rows)
         last_load_row = min(
             last_visible_row + preload_rows,
@@ -1455,98 +1966,280 @@ class ImageViewerTool(QWidget):
     
     def on_scroll_changed(self, value):
         """滚动条变化时加载新的可见缩略图"""
-        print(f"滚动到: {value}")
+        print(f"滚动到: {value}, 正在加载可见缩略图...")
         
         # 延迟加载，避免滚动时频繁加载
         if hasattr(self, 'scroll_timer'):
             self.scroll_timer.stop()
         else:
-            self.scroll_timer = QTimer()
+            self.scroll_timer = QTimer(self)
             self.scroll_timer.setSingleShot(True)
             self.scroll_timer.timeout.connect(self.load_visible_thumbnails)
         
-        self.scroll_timer.start(50)  # 50ms延迟（更流畅）
+        self.scroll_timer.start(50)  # 50ms延迟（更快响应）
+    
+    def on_slider_released(self):
+        """滚动条释放时立即加载（用于直接点击滚动条的情况）"""
+        print("滚动条释放，立即加载可见缩略图")
+        # 取消延迟定时器
+        if hasattr(self, 'scroll_timer'):
+            self.scroll_timer.stop()
+        # 立即加载
+        self.load_visible_thumbnails()
     
     def load_virtual_range(self, first_idx, last_idx, cols):
-        """虚拟模式：只创建可见范围的widget"""
-        print(f"load_virtual_range: 创建 {first_idx} 到 {last_idx} 的widget")
+        """虚拟模式：只创建可见范围的widget（改进版：增量更新）"""
+        print(f"load_virtual_range: 更新可见范围 {first_idx} 到 {last_idx}, cols={cols}")
         
-        # 清理所有现有widget（简化逻辑）
-        for widget in self.thumbnail_widgets:
-            self.thumbnail_layout.removeWidget(widget)
-            widget.deleteLater()
-        self.thumbnail_widgets.clear()
+        # 初始化
+        if not hasattr(self, '_virtual_range') or self._virtual_range is None:
+            print("初始化虚拟范围")
+            for widget in self.thumbnail_widgets:
+                self.thumbnail_layout.removeWidget(widget)
+                widget.deleteLater()
+            self.thumbnail_widgets.clear()
+            self._virtual_range = (first_idx, last_idx)
+            self._widget_index_map = {}
+        else:
+            old_first, old_last = self._virtual_range
+            print(f"旧范围: {old_first}-{old_last}, 新范围: {first_idx}-{last_idx}")
+            
+            # 只移除远离可见区的widget（保留更多缓冲区）
+            buffer = 100  # 保留前后100个widget的缓冲区
+            widgets_to_remove = []
+            for i in list(self._widget_index_map.keys()):
+                if i < first_idx - buffer or i >= last_idx + buffer:
+                    widgets_to_remove.append(i)
+            
+            if widgets_to_remove:
+                print(f"移除 {len(widgets_to_remove)} 个远离可见区的widget")
+                for i in widgets_to_remove:
+                    widget = self._widget_index_map[i]
+                    if widget in self.thumbnail_widgets:
+                        self.thumbnail_widgets.remove(widget)
+                    self.thumbnail_layout.removeWidget(widget)
+                    widget.deleteLater()
+                    del self._widget_index_map[i]
+            
+            self._virtual_range = (first_idx, last_idx)
         
-        # 创建占位符pixmap
+        # 创建占位符 - 使用更明显的颜色
         cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
         placeholder_pixmap = QPixmap(cell_size, cell_size)
-        placeholder_pixmap.fill(Qt.darkGray)
+        placeholder_pixmap.fill(QColor(100, 100, 100))  # 使用更明显的灰色
+        print(f"创建占位符: size={cell_size}x{cell_size}, isNull={placeholder_pixmap.isNull()}")
         
-        # 创建可见范围的widget
+        # 创建新widget
         load_count = 0
+        widgets_created = 0
+        widgets_repositioned = 0
         for i in range(first_idx, last_idx):
             if i >= len(self.image_paths):
                 break
+            
+            # widget已存在，确保在正确位置
+            if i in self._widget_index_map:
+                widget = self._widget_index_map[i]
+                image_path = self.image_paths[i]
                 
+                # 计算期望的网格位置
+                expected_row = i // cols
+                expected_col = i % cols
+                
+                # 检查widget是否在布局中
+                widget_index = self.thumbnail_layout.indexOf(widget)
+                if widget_index == -1:
+                    # widget不在布局中，重新添加
+                    self.thumbnail_layout.addWidget(widget, expected_row, expected_col)
+                    widgets_repositioned += 1
+                else:
+                    # widget在布局中，检查位置是否正确
+                    current_pos = self.thumbnail_layout.getItemPosition(widget_index)
+                    if current_pos[0] != expected_row or current_pos[1] != expected_col:
+                        # 位置不对，重新添加
+                        self.thumbnail_layout.removeWidget(widget)
+                        self.thumbnail_layout.addWidget(widget, expected_row, expected_col)
+                        widgets_repositioned += 1
+                
+                # ✅ 关键修复：无论widget位置如何，都要检查是否需要加载图片
+                if image_path not in self.thumbnail_cache:
+                    if load_count < 100:
+                        from functools import partial
+                        callback = partial(self.load_single_thumbnail_async, i, image_path)
+                        QTimer.singleShot(load_count * 20, callback)
+                        load_count += 1
+                        if load_count <= 3:  # 只打印前3个
+                            print(f"  -> 为已存在widget [{i}] 安排加载: {Path(image_path).name}")
+                
+                continue
+            
+            # 创建新widget
             image_path = self.image_paths[i]
             
-            # 检查缓存
             if image_path in self.thumbnail_cache:
                 pixmap, metadata = self.thumbnail_cache[image_path]
             else:
                 pixmap, metadata = placeholder_pixmap, {'size': '...', 'format': '...'}
             
-            # 创建widget
-            cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
             thumbnail = ImageThumbnail(image_path, pixmap, metadata, cell_size=cell_size)
             thumbnail.clicked.connect(self.show_preview)
+            
             self.thumbnail_widgets.append(thumbnail)
+            self._widget_index_map[i] = thumbnail
+            widgets_created += 1
             
             # 计算网格位置
             row = i // cols
             col = i % cols
             self.thumbnail_layout.addWidget(thumbnail, row, col)
             
-            # 如果是占位符，异步加载真实图片
-            if image_path not in self.thumbnail_cache:
-                self.load_single_thumbnail_async(i - first_idx, image_path)
+            # 异步加载真实图片
+            if image_path not in self.thumbnail_cache and load_count < 100:
+                from functools import partial
+                callback = partial(self.load_single_thumbnail_async, i, image_path)
+                QTimer.singleShot(load_count * 20, callback)
                 load_count += 1
-                if load_count >= 30:
-                    break
         
-        print(f"创建了 {len(self.thumbnail_widgets)} 个widget，开始加载 {load_count} 个缩略图")
+        print(f"虚拟范围: 创建了{widgets_created}个新widget, 重新定位了{widgets_repositioned}个widget, 总计{len(self._widget_index_map)}个, 开始加载{load_count}个缩略图")
+        
+        # 调试信息：检查容器和布局
+        print(f"[Debug] 容器尺寸: {self.thumbnail_container.width()}x{self.thumbnail_container.height()}")
+        print(f"[Debug] 容器可见性: {self.thumbnail_container.isVisible()}")
+        print(f"[Debug] 视口尺寸: {self.thumbnail_scroll.viewport().width()}x{self.thumbnail_scroll.viewport().height()}")
+        print(f"[Debug] 布局中widget数量: {self.thumbnail_layout.count()}")
+        print(f"[Debug] 滚动条: value={self.thumbnail_scroll.verticalScrollBar().value()}, max={self.thumbnail_scroll.verticalScrollBar().maximum()}")
+        
+        # 强制布局更新和重绘
+        self.thumbnail_layout.update()
+        self.thumbnail_layout.activate()
+        self.thumbnail_container.updateGeometry()
+        self.thumbnail_scroll.viewport().update()
+        QApplication.processEvents()
+        
+        # 检查前几个widget的位置（在processEvents之后）
+        if self._widget_index_map:
+            print(f"[Debug] 检查前5个widget的位置:")
+            for i, (idx, widget) in enumerate(sorted(self._widget_index_map.items())[:5]):
+                expected_row = idx // cols
+                expected_col = idx % cols
+                print(f"  Widget[{idx}]: row={expected_row}, col={expected_col}, pos={widget.pos()}, geometry={widget.geometry()}, isVisible={widget.isVisible()}")
+        
+        # 检查布局的几何信息
+        print(f"[Debug] 布局几何: spacing={self.thumbnail_layout.spacing()}, margins={self.thumbnail_layout.contentsMargins()}")
+        print(f"[Debug] 容器几何: pos={self.thumbnail_container.pos()}, geometry={self.thumbnail_container.geometry()}")
     
-    def load_single_thumbnail_async(self, widget_index, image_path):
-        """异步加载单个缩略图（用于虚拟模式）"""
+    def load_single_thumbnail_async(self, image_index, image_path):
+        """异步加载单个缩略图（用于虚拟模式）- 真正的异步"""
         try:
-            print(f"[AsyncLoad] start loading async thumbnail for {image_path} (widget_index={widget_index})")
-            loader = ImageLoaderWorker()
-            loader.thumbnail_size = 160
-            pixmap, metadata = loader.load_image(image_path)
-
-            print(f"[AsyncLoad] loader returned pixmap={bool(pixmap)} for {image_path}")
-
-            if pixmap:
-                # 添加到缓存
+            # 检查图片是否还在可见范围内（避免加载已经滚出视图的图片）
+            if hasattr(self, '_virtual_range') and self._virtual_range:
+                first_idx, last_idx = self._virtual_range
+                if image_index < first_idx or image_index >= last_idx:
+                    print(f"[AsyncLoad] 跳过不在可见范围的图片 {image_index}")
+                    return
+            
+            print(f"[AsyncLoad] start loading async thumbnail for {image_path} (image_index={image_index})")
+            
+            # 创建异步加载线程
+            loader_thread = SingleImageLoader(image_index, image_path, 160)
+            loader_thread.loaded.connect(self.on_thumbnail_loaded)
+            
+            # 线程完成后自动清理
+            def cleanup_thread():
+                if hasattr(self, '_loader_threads') and loader_thread in self._loader_threads:
+                    self._loader_threads.remove(loader_thread)
+                    print(f"[AsyncLoad] 清理线程 {image_index}")
+            
+            loader_thread.finished.connect(cleanup_thread)
+            
+            # 保存线程引用避免被GC
+            if not hasattr(self, '_loader_threads'):
+                self._loader_threads = []
+            
+            # 限制并发加载线程数量
+            if len(self._loader_threads) > 50:
+                print(f"[AsyncLoad] 线程池已满({len(self._loader_threads)})，等待...")
+                return
+            
+            self._loader_threads.append(loader_thread)
+            
+            # 启动线程
+            loader_thread.start()
+            
+        except Exception as e:
+            import traceback
+            print(f"启动异步加载失败 {image_path}: {e}")
+            traceback.print_exc()
+    
+    def on_thumbnail_loaded(self, image_index, pixmap, metadata):
+        """缩略图加载完成回调（在主线程执行）"""
+        try:
+            print(f"[OnLoaded] Thumbnail loaded for image {image_index}, pixmap valid: {not pixmap.isNull()}")
+            
+            # 使用_widget_index_map获取widget
+            if hasattr(self, '_widget_index_map') and image_index in self._widget_index_map:
+                widget = self._widget_index_map[image_index]
+                image_path = widget.image_path
+                
+                # 检查widget是否在布局中
+                widget_index = self.thumbnail_layout.indexOf(widget)
+                in_layout = widget_index != -1
+                print(f"[OnLoaded] Widget in layout: {in_layout}, index: {widget_index}")
+                
                 self.thumbnail_cache[image_path] = (pixmap, metadata)
                 if len(self.thumbnail_cache) > self.max_cache_size:
                     self.thumbnail_cache.popitem(last=False)
-
+                
                 # 更新widget
-                if widget_index < len(self.thumbnail_widgets):
-                    widget = self.thumbnail_widgets[widget_index]
-                    print(f"[AsyncLoad] updating widget {widget_index} with image {image_path}")
-                    widget.update_thumbnail(pixmap, metadata)
+                print(f"[OnLoaded] Updating widget for image {image_index}: {Path(image_path).name}")
+                widget.update_thumbnail(pixmap, metadata)
+                
+                # 如果widget不在布局中，重新添加
+                if not in_layout:
+                    print(f"[OnLoaded] WARNING: Widget not in layout, re-adding...")
+                    # 计算位置
+                    viewport_w = self.thumbnail_scroll.viewport().width()
+                    cell_size = self.thumbnail_size_spin.value() if hasattr(self, 'thumbnail_size_spin') else 160
+                    cols = max(1, viewport_w // max(1, cell_size))
+                    row = image_index // cols
+                    col = image_index % cols
+                    self.thumbnail_layout.addWidget(widget, row, col)
+                
+                print(f"[OnLoaded] Widget updated successfully")
+            else:
+                if not hasattr(self, '_widget_index_map'):
+                    print(f"[OnLoaded] WARNING: _widget_index_map not exists")
+                elif image_index not in self._widget_index_map:
+                    print(f"[OnLoaded] WARNING: image_index {image_index} not in widget_index_map (可能已滚出视图)")
+                else:
+                    print(f"[OnLoaded] WARNING: unknown error for image_index {image_index}")
+                
         except Exception as e:
-            print(f"异步加载失败 {image_path}: {e}")
+            import traceback
+            print(f"[OnLoaded] 更新缩略图失败: {e}")
+            traceback.print_exc()
     
     def clear_thumbnails(self):
-        """清空缩略图"""
-        while self.thumbnail_layout.count():
-            item = self.thumbnail_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-        self.thumbnail_widgets.clear()
+        """清空缩略图（QListView版本）"""
+        print(f"[Clear] 开始清空，当前缓存数量: {len(self.thumbnail_cache)}")
+        
+        # 清空model
+        if hasattr(self, 'thumbnail_model'):
+            self.thumbnail_model.clear()
+        
+        # 清空缓存
+        if hasattr(self, 'thumbnail_cache'):
+            self.thumbnail_cache.clear()
+        
+        # 停止所有加载线程
+        if hasattr(self, '_loader_threads'):
+            for thread in self._loader_threads:
+                if thread.isRunning():
+                    thread.quit()
+                    thread.wait()
+            self._loader_threads.clear()
+        
+        print("[Clear] 清空完成")
     
     def show_preview(self, image_path):
         """显示大图预览"""
@@ -1564,11 +2257,7 @@ class ImageViewerTool(QWidget):
                 filtered_pixmap = self.apply_channel_filter(pixmap)
                 
                 # 缩放到预览区域大小
-                scaled_pixmap = filtered_pixmap.scaled(
-                    self.preview_label.size(),
-                    Qt.KeepAspectRatio,
-                    Qt.SmoothTransformation
-                )
+                scaled_pixmap = self.scale_preview_pixmap(filtered_pixmap)
                 self.preview_label.setPixmap(scaled_pixmap)
                 
                 # 显示信息
@@ -1607,6 +2296,35 @@ class ImageViewerTool(QWidget):
         loader = ImageLoaderWorker()
         loader.thumbnail_size = 2000  # 设置较大的尺寸
         return loader.load_image(image_path)
+    
+    def get_preview_size(self):
+        """获取预览区域的实际可用尺寸"""
+        label_width = max(300, self.preview_label.width())
+        label_height = max(300, self.preview_label.height())
+        
+        # 如果尺寸太小（布局未完成），使用父容器尺寸
+        if label_width < 100 or label_height < 100:
+            parent_size = self.preview_label.parentWidget().size()
+            label_width = max(300, parent_size.width() - 40)
+            label_height = max(300, parent_size.height() - 200)
+        
+        return label_width, label_height
+    
+    def scale_preview_pixmap(self, pixmap):
+        """缩放图片到预览区域大小"""
+        label_width, label_height = self.get_preview_size()
+        
+        print(f"预览图片缩放: 原始={pixmap.width()}x{pixmap.height()}, 目标区域={label_width}x{label_height}")
+        
+        scaled_pixmap = pixmap.scaled(
+            label_width,
+            label_height,
+            Qt.KeepAspectRatio,
+            Qt.SmoothTransformation
+        )
+        
+        print(f"缩放后: {scaled_pixmap.width()}x{scaled_pixmap.height()}")
+        return scaled_pixmap
     
     def open_in_folder(self):
         """在文件管理器中打开"""
@@ -1652,11 +2370,7 @@ class ImageViewerTool(QWidget):
         if self.original_pixmap:
             print(f"应用滤波到图片: {self.current_preview_path}")
             filtered_pixmap = self.apply_channel_filter(self.original_pixmap)
-            scaled_pixmap = filtered_pixmap.scaled(
-                self.preview_label.size(),
-                Qt.KeepAspectRatio,
-                Qt.SmoothTransformation
-            )
+            scaled_pixmap = self.scale_preview_pixmap(filtered_pixmap)
             self.preview_label.setPixmap(scaled_pixmap)
             print("滤波应用完成")
         else:

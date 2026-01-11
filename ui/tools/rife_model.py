@@ -112,8 +112,15 @@ class RIFEInterpolator:
             
             # 尝试加载预训练权重
             try:
-                current_dir = Path(__file__).parent
-                project_root = current_dir.parent.parent
+                # 兼容打包环境
+                if getattr(sys, 'frozen', False):
+                    # 打包后的环境
+                    project_root = Path(sys._MEIPASS)
+                else:
+                    # 开发环境
+                    current_dir = Path(__file__).parent
+                    project_root = current_dir.parent.parent
+                
                 weight_path = project_root / "models" / "film" / "film_net.pth"
                 
                 if weight_path.exists():

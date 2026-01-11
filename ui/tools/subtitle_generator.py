@@ -11,6 +11,12 @@ import datetime
 import threading
 from utils.whisper_model_manager import get_model_manager
 
+# 导入Miku样式
+try:
+    from .miku_tool_style import MIKU_TOOL_STYLE
+except ImportError:
+    MIKU_TOOL_STYLE = ""
+
 # 配置 moviepy 使用 imageio-ffmpeg
 try:
     import imageio_ffmpeg
@@ -380,6 +386,10 @@ class SubtitleGeneratorTool(QWidget):
         self.video_path = None
         self.worker = None
         self.model_manager = get_model_manager()
+        
+        # 应用Miku赛博朋克样式
+        self.setStyleSheet(MIKU_TOOL_STYLE)
+        
         self.setup_ui()
         self.apply_styles()
         # 更新初始模型状态

@@ -1,0 +1,301 @@
+/* ============= Miku Creative Toolbox 深色赛博朋克主题 ============= */
+
+/* 主窗口 - 接近纯黑 */
+QMainWindow {
+    background-color: #0A0E14;
+    color: #E8E8E8;
+}
+
+/* 左侧面板 - 深黑色 */
+#leftPanel {
+    background: rgba(12, 16, 22, 255);
+    border-right: 1px solid rgba(0, 230, 255, 30);
+}
+
+/* 右侧面板 - 深黑色 */
+#rightPanel {
+    background: rgba(12, 16, 22, 255);
+    border-left: 1px solid rgba(0, 230, 255, 30);
+}
+
+/* 工作区 - 稍亮的深灰 */
+#workspaceArea {
+    background: rgba(18, 22, 28, 255);
+}
+
+/* 顶部工具栏 */
+#topBar {
+    background: rgba(12, 16, 22, 255);
+    border-bottom: 1px solid rgba(0, 230, 255, 40);
+}
+
+/* Export按钮 - 炫酷霓虹效果 */
+#exportButton {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 220, 255, 50),
+        stop:0.5 rgba(150, 0, 255, 50),
+        stop:1 rgba(255, 0, 200, 50));
+    border: 3px solid qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 255, 255, 200),
+        stop:0.5 rgba(255, 0, 255, 200),
+        stop:1 rgba(255, 0, 200, 200));
+    border-radius: 12px;
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    padding: 18px;
+}
+
+#exportButton:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 220, 255, 80),
+        stop:0.5 rgba(150, 0, 255, 80),
+        stop:1 rgba(255, 0, 200, 80));
+    border: 3px solid qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 255, 255, 255),
+        stop:0.5 rgba(255, 0, 255, 255),
+        stop:1 rgba(255, 0, 200, 255));
+}
+
+#exportButton:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 220, 255, 120),
+        stop:0.5 rgba(150, 0, 255, 120),
+        stop:1 rgba(255, 0, 200, 120));
+}
+
+/* 预览区域 */
+#previewArea {
+    background: rgba(10, 15, 22, 200);
+    border: 2px solid rgba(0, 220, 255, 60);
+    border-radius: 10px;
+}
+
+/* ============= 通用组件样式 ============= */
+
+/* 标签 */
+QLabel {
+    color: #E8E8E8;
+    background: transparent;
+}
+
+/* 按钮 */
+QPushButton {
+    background: rgba(30, 40, 55, 200);
+    border: 2px solid rgba(0, 220, 255, 80);
+    border-radius: 8px;
+    color: #E8E8E8;
+    padding: 10px 20px;
+    font-size: 14px;
+}
+
+QPushButton:hover {
+    background: rgba(40, 50, 70, 220);
+    border: 2px solid rgba(0, 230, 255, 150);
+}
+
+QPushButton:pressed {
+    background: rgba(50, 60, 80, 240);
+    border: 2px solid rgba(0, 240, 255, 200);
+}
+
+/* 输入框 */
+QLineEdit, QTextEdit {
+    background: rgba(20, 28, 38, 200);
+    border: 2px solid rgba(0, 220, 255, 60);
+    border-radius: 6px;
+    color: #E8E8E8;
+    padding: 8px;
+    font-size: 13px;
+}
+
+QLineEdit:focus, QTextEdit:focus {
+    border: 2px solid rgba(0, 230, 255, 150);
+}
+
+/* 下拉框 */
+QComboBox {
+    background: rgba(20, 28, 38, 200);
+    border: 2px solid rgba(0, 220, 255, 60);
+    border-radius: 6px;
+    color: #E8E8E8;
+    padding: 8px;
+    font-size: 13px;
+}
+
+QComboBox:hover {
+    border: 2px solid rgba(0, 230, 255, 120);
+}
+
+QComboBox::drop-down {
+    border: none;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #00DCFF;
+}
+
+/* 滚动条 - 赛博风格 */
+QScrollBar:vertical {
+    background: rgba(15, 20, 30, 150);
+    width: 14px;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 255, 255, 180),
+        stop:1 rgba(255, 0, 255, 180));
+    border-radius: 6px;
+    min-height: 30px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 255, 255, 220),
+        stop:1 rgba(255, 0, 255, 220));
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    background: rgba(15, 20, 30, 150);
+    height: 14px;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(0, 255, 255, 180),
+        stop:1 rgba(255, 0, 255, 180));
+    border-radius: 6px;
+    min-width: 30px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(0, 255, 255, 220),
+        stop:1 rgba(255, 0, 255, 220));
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* 菜单 */
+QMenu {
+    background: rgba(18, 24, 32, 250);
+    border: 2px solid rgba(0, 220, 255, 80);
+    border-radius: 8px;
+    color: #E8E8E8;
+}
+
+QMenu::item {
+    padding: 8px 30px;
+}
+
+QMenu::item:selected {
+    background: rgba(0, 220, 255, 100);
+}
+
+/* 分隔线 */
+QFrame[frameShape="4"], QFrame[frameShape="5"] {
+    color: rgba(0, 220, 255, 30);
+}
+
+/* Tooltip */
+QToolTip {
+    background: rgba(18, 24, 32, 240);
+    border: 2px solid rgba(0, 220, 255, 120);
+    border-radius: 6px;
+    color: #E8E8E8;
+    padding: 8px;
+}
+
+/* 复选框 */
+QCheckBox {
+    color: #E8E8E8;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    background: rgba(20, 28, 38, 200);
+    border: 2px solid rgba(0, 220, 255, 80);
+    border-radius: 4px;
+}
+
+QCheckBox::indicator:checked {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 220, 255, 200),
+        stop:1 rgba(0, 180, 255, 200));
+}
+
+/* 单选按钮 */
+QRadioButton {
+    color: #E8E8E8;
+    spacing: 8px;
+}
+
+QRadioButton::indicator {
+    width: 20px;
+    height: 20px;
+    background: rgba(20, 28, 38, 200);
+    border: 2px solid rgba(0, 220, 255, 80);
+    border-radius: 10px;
+}
+
+QRadioButton::indicator:checked {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(0, 220, 255, 200),
+        stop:1 rgba(0, 180, 255, 200));
+}
+
+/* 滑块 */
+QSlider::groove:horizontal {
+    background: rgba(30, 40, 55, 200);
+    height: 6px;
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 220, 255, 255),
+        stop:1 rgba(0, 180, 255, 255));
+    width: 18px;
+    height: 18px;
+    margin: -6px 0;
+    border-radius: 9px;
+    border: 2px solid rgba(255, 255, 255, 100);
+}
+
+QSlider::handle:horizontal:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 240, 255, 255),
+        stop:1 rgba(0, 200, 255, 255));
+}
+
+/* 进度条 */
+QProgressBar {
+    background: rgba(20, 28, 38, 200);
+    border: 2px solid rgba(0, 220, 255, 60);
+    border-radius: 8px;
+    text-align: center;
+    color: #E8E8E8;
+}
+
+QProgressBar::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(0, 220, 255, 200),
+        stop:1 rgba(255, 0, 255, 200));
+    border-radius: 6px;
+}

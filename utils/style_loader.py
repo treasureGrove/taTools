@@ -1,17 +1,31 @@
 from pathlib import Path
 import os
+import sys
 
 class StyleLoader:
     """QSS样式加载器"""
     
+    @staticmethod
+    def get_base_path():
+        """获取资源文件基础路径（兼容打包后的环境）"""
+        if getattr(sys, 'frozen', False):
+            # 打包后的环境
+            return Path(sys._MEIPASS)
+        else:
+            # 开发环境
+            return Path(__file__).parent.parent
+    
     # 可用主题列表
     THEMES = {
         "miku": "初音未来风格 (Cyberpunk)",
-        "sakura": "樱花二次元风格 (Sakura)"
+        "sakura": "樱花二次元风格 (Sakura)",
+        "modern": "现代化Sakura (Modern)",
+        "premium": "高级3D主题 (Premium)",
+        "cyberpunk": "Miku赛博朋克 (Cyberpunk)"
     }
     
     # 当前主题
-    current_theme = "miku"  # 默认使用sakura主题
+    current_theme = "cyberpunk"  # 默认使用cyberpunk主题
     
     @staticmethod
     def load_stylesheet(widget, qss_path):
@@ -40,14 +54,22 @@ class StyleLoader:
         else:
             StyleLoader.current_theme = theme
         
-        # 获取当前文件所在目录的父目录（taTools目录）
-        current_dir = Path(__file__).parent.parent
-        base_path = current_dir / "resources" / "qss"
+        # 获取资源文件基础路径（兼容打包环境）
+        base_path = StyleLoader.get_base_path() / "resources" / "qss"
         
         styles = []
         
         # 根据主题选择样式文件
-        if theme == "sakura":
+        if theme == "cyberpunk":
+            # Miku赛博朋克主题
+            style_files = ["miku_cyberpunk.qss"]
+        elif theme == "premium":
+            # 高级3D主题 - 单文件
+            style_files = ["premium_theme.qss"]
+        elif theme == "modern":
+            # 现代化主题 - 单文件
+            style_files = ["modern_sakura.qss"]
+        elif theme == "sakura":
             style_files = ["main_sakura.qss", "buttons_sakura.qss", "sliders_sakura.qss"]
         else:  # 默认 miku 主题
             style_files = ["main.qss", "buttons.qss", "sliders.qss"]
