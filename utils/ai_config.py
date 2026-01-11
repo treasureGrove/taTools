@@ -5,12 +5,23 @@ AI配置管理器
 import json
 from pathlib import Path
 from typing import Dict, Optional
+import sys
 
 class AIConfig:
     """AI配置管理类"""
     
+    @staticmethod
+    def get_base_path():
+        """获取资源文件基础路径（兼容打包后的环境）"""
+        if getattr(sys, 'frozen', False):
+            # 打包后的环境
+            return Path(sys._MEIPASS)
+        else:
+            # 开发环境
+            return Path(__file__).parent.parent
+    
     def __init__(self):
-        self.config_dir = Path(__file__).parent.parent / "config"
+        self.config_dir = self.get_base_path() / "config"
         self.config_file = self.config_dir / "ai_config.json"
         self.config = self._load_config()
     

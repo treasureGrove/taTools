@@ -5,14 +5,25 @@
 from pathlib import Path
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtCore import QSize
+import sys
 
 
 class IconManager:
     """图标管理器 - 集中管理所有图标资源"""
     
+    @staticmethod
+    def get_base_path():
+        """获取资源文件基础路径（兼容打包后的环境）"""
+        if getattr(sys, 'frozen', False):
+            # 打包后的环境
+            return Path(sys._MEIPASS)
+        else:
+            # 开发环境
+            return Path(__file__).parent.parent
+    
     def __init__(self):
         self.icon_cache = {}
-        self.icon_base_path = Path(__file__).parent.parent / "resources" / "icons"
+        self.icon_base_path = self.get_base_path() / "resources" / "icons"
         self.icon_base_path.mkdir(parents=True, exist_ok=True)
         
         # 工具图标映射 - 可以使用AI生成的图标

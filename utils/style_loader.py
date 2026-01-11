@@ -1,8 +1,19 @@
 from pathlib import Path
 import os
+import sys
 
 class StyleLoader:
     """QSS样式加载器"""
+    
+    @staticmethod
+    def get_base_path():
+        """获取资源文件基础路径（兼容打包后的环境）"""
+        if getattr(sys, 'frozen', False):
+            # 打包后的环境
+            return Path(sys._MEIPASS)
+        else:
+            # 开发环境
+            return Path(__file__).parent.parent
     
     # 可用主题列表
     THEMES = {
@@ -43,9 +54,8 @@ class StyleLoader:
         else:
             StyleLoader.current_theme = theme
         
-        # 获取当前文件所在目录的父目录（taTools目录）
-        current_dir = Path(__file__).parent.parent
-        base_path = current_dir / "resources" / "qss"
+        # 获取资源文件基础路径（兼容打包环境）
+        base_path = StyleLoader.get_base_path() / "resources" / "qss"
         
         styles = []
         

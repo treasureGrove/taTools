@@ -1,6 +1,38 @@
 from PySide6.QtWidgets import QWidget, QMessageBox, QVBoxLayout, QLabel
 from PySide6.QtCore import Qt
 
+# 静态导入所有工具类（兼容PyInstaller打包）
+try:
+    from .ai_chat import AIChatTool
+except ImportError as e:
+    print(f"导入AIChatTool失败: {e}")
+    AIChatTool = None
+
+try:
+    from .image_converter import ImageConverterTool
+except ImportError as e:
+    print(f"导入ImageConverterTool失败: {e}")
+    ImageConverterTool = None
+
+try:
+    from .image_viewer import ImageViewerTool
+except ImportError as e:
+    print(f"导入ImageViewerTool失败: {e}")
+    ImageViewerTool = None
+
+try:
+    from .video_cutter import VideoCutterTool
+except ImportError as e:
+    print(f"导入VideoCutterTool失败: {e}")
+    VideoCutterTool = None
+
+try:
+    from .subtitle_generator import SubtitleGeneratorTool
+except ImportError as e:
+    print(f"导入SubtitleGeneratorTool失败: {e}")
+    SubtitleGeneratorTool = None
+
+
 class ToolFactory:
     """工具工厂 - 负责创建各种工具实例"""
     
@@ -15,51 +47,47 @@ class ToolFactory:
         Returns:
             QWidget: 工具组件实例
         """
-        tool_map = {
-            # AI工具 - 已实现
-            'ai_chat': ('ui.tools.ai_chat', 'AIChatTool', '🤖 AI对话助手'),
-            
-            # 图片/视频工具 - 已实现
-            'image_converter': ('ui.tools.image_converter', 'ImageConverterTool', '🖼️ 图片格式转换器'),
-            'image_viewer': ('ui.tools.image_viewer', 'ImageViewerTool', '📷 图片批量预览器'),
-            'video_cutter': ('ui.tools.video_cutter', 'VideoCutterTool', '✂️ 视频剪辑工具'),
-            
-            # 音频工具 - 待实现
-            'audio_converter': (None, None, '🎵 音频格式转换器'),
-            'vocal_separator': (None, None, '🎤 人声分离工具'),
-            'pitch_adjuster': (None, None, '🎼 音调调整器'),
-            
-            # 视频工具 - 已实现
-            'subtitle_generator': ('ui.tools.subtitle_generator', 'SubtitleGeneratorTool', '💬 自动字幕生成器'),
-            'video_merger': (None, None, '🎬 视频合并器'),
-            
-            # 数据工具 - 待实现
-            'csv_analyzer': (None, None, '📊 CSV数据分析'),
-            'json_formatter': (None, None, '📝 JSON格式化'),
-            'data_cleaner': (None, None, '🧹 数据清洗工具'),
+        # 工具类映射（使用静态导入的类）
+        tool_class_map = {
+            'ai_chat': (AIChatTool, '🤖 AI对话助手'),
+            'image_converter': (ImageConverterTool, '🖼️ 图片格式转换器'),
+            'image_viewer': (ImageViewerTool, '📷 图片批量预览器'),
+            'video_cutter': (VideoCutterTool, '✂️ 视频剪辑工具'),
+            'subtitle_generator': (SubtitleGeneratorTool, '💬 自动字幕生成器'),
         }
         
-        if tool_id not in tool_map:
+        # 未实现的工具
+        placeholder_tools = {
+            'audio_converter': '🎵 音频格式转换器',
+            'vocal_separator': '🎤 人声分离工具',
+            'pitch_adjuster': '🎼 音调调整器',
+            'video_merger': '🎬 视频合并器',
+            'csv_analyzer': '📊 CSV数据分析',
+            'json_formatter': '📝 JSON格式化',
+            'data_cleaner': '🧹 数据清洗工具',
+        }
+        
+        # 如果是未实现的工具
+        if tool_id in placeholder_tools:
+            return ToolFactory._create_placeholder(placeholder_tools[tool_id])
+        
+        # 如果是已实现的工具
+        if tool_id not in tool_class_map:
             return None
         
-        module_name, class_name, title = tool_map[tool_id]
+        tool_class, title = tool_class_map[tool_id]
         
-        # 如果工具尚未实现，显示开发中占位页面
-        if module_name is None:
-            return ToolFactory._create_placeholder(title)
+        # 如果类导入失败
+        if tool_class is None:
+            return ToolFactory._create_error_placeholder(title, "工具模块未正确加载")
         
-        # 动态导入工具模块
+        # 创建工具实例
         try:
-            module = __import__(module_name, fromlist=[class_name])
-            tool_class = getattr(module, class_name)
             tool_instance = tool_class()
             tool_instance.setWindowTitle(title)
             return tool_instance
-        except ImportError as e:
-            print(f"导入模块失败 {tool_id}: {e}")
-            return ToolFactory._create_error_placeholder(title, f"模块导入失败: {e}")
         except Exception as e:
-            print(f"加载工具失败 {tool_id}: {e}")
+            print(f"创建工具实例失败 {tool_id}: {e}")
             import traceback
             traceback.print_exc()
             return ToolFactory._create_error_placeholder(title, f"加载失败: {e}")
