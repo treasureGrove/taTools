@@ -32,6 +32,12 @@ except ImportError as e:
     print(f"导入SubtitleGeneratorTool失败: {e}")
     SubtitleGeneratorTool = None
 
+try:
+    from .uasset_reader import UAssetReaderTool
+except ImportError as e:
+    print(f"导入UAssetReaderTool失败: {e}")
+    UAssetReaderTool = None
+
 
 class ToolFactory:
     """工具工厂 - 负责创建各种工具实例"""
@@ -54,6 +60,7 @@ class ToolFactory:
             'image_viewer': (ImageViewerTool, '📷 图片批量预览器'),
             'video_cutter': (VideoCutterTool, '✂️ 视频剪辑工具'),
             'subtitle_generator': (SubtitleGeneratorTool, '💬 自动字幕生成器'),
+            'uasset_reader': (UAssetReaderTool, '🎮 UE5 UAsset读取器'),
         }
         
         # 未实现的工具
@@ -238,6 +245,13 @@ class ToolFactory:
                 'description': '批量清理和规范化数据',
                 'category': '数据分析',
                 'implemented': False
+            },
+            'uasset_reader': {
+                'name': 'UE5 UAsset读取器',
+                'icon': '🎮',
+                'description': '读取和解析UE5的.uasset文件信息',
+                'category': '游戏开发',
+                'implemented': True
             },
         }
         return tool_info.get(tool_id, {})

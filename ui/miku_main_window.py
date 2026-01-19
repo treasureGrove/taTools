@@ -538,6 +538,7 @@ class MikuMainWindow(QMainWindow):
             ("video_cutter", "VIDEO CUTTER", "✂", "#00D4FF", True),
             ("subtitle_generator", "SUBTITLE GEN", "💬", "#FF00FF", True),
             ("ai_chat", "AI CHAT", "🤖", "#00D4FF", True),
+            ("uasset_reader", "UE5 ASSET READER", "🎮", "#FF00FF", True),
         ]
         
         for tool_id, title, icon, color, has_neon in tools:

@@ -47,6 +47,12 @@ taTools/
 - 📝 **字幕生成** - Whisper语音识别
 - 🎨 **图像浏览** - 高性能查看器
 - 🔄 **热更新** - 在线自动更新
+- 🔍 **uasset 信息查看器** - 使用 `taTools` 的小工具读取 `.uasset` 文件的基本信息（版本线索、文件大小、路径等）。
+    使用示例：
+    ```bash
+    python -m taTools.scripts.uasset_info_cli path/to/file.uasset
+    python -m taTools.scripts.uasset_info_cli path/to/folder_with_uassets
+    ```
 
 ---
 
