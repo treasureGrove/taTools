@@ -1,7 +1,8 @@
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                                 QFrame, QPushButton, QTextEdit, QFileDialog,
                                 QTreeWidget, QTreeWidgetItem, QGroupBox,
-                                QProgressBar, QMessageBox, QSplitter, QTabWidget)
+                                QProgressBar, QMessageBox, QSplitter, QTabWidget,
+                                QListWidget, QListView)
 from PySide6.QtCore import Qt, Signal, QThread
 from PySide6.QtGui import QFont, QColor
 from pathlib import Path
@@ -10,11 +11,12 @@ import struct
 import os
 import json
 from .miku_tool_style import MIKU_TOOL_STYLE
-from utils.uasset_deep_parser import UAssetDeepParser
 
 
 # UE版本号映射表（部分常见版本）
 UE_VERSION_MAP = {
+    397: 'UE 4.20',
+    490: 'UE 4.23',
     434: 'UE 4.14',
     504: 'UE 4.25',
     505: 'UE 4.26',
@@ -106,65 +108,10 @@ class UAssetParser:
                 self.name_map = [entry.get('name', '') for entry in result['name_table'].get('names', [])]
                 result['asset_type_hint'] = self._guess_asset_type()
                 
-                # 优先尝试使用 C# 解析器获取更完整的 UProperty
-                properties_data = None
-                csharp_error_message = None
-                if self.prefer_csharp:
-                    csharp_result = self._parse_properties_with_csharp()
-                    if csharp_result and 'error' not in csharp_result:
-                        properties_data = self._convert_csharp_properties(csharp_result)
-                        result['properties_source'] = 'UAssetAPI'
-                    elif self.force_csharp and csharp_result:
-                        properties_data = {
-                            'error': f"C# 解析失败: {csharp_result.get('error', 'Unknown error')}"
-                        }
-                        result['properties_source'] = 'UAssetAPI (failed)'
-                    else:
-                        if csharp_result and 'error' in csharp_result:
-                            csharp_error_message = csharp_result.get('error')
-                            result['csharp_error'] = csharp_error_message
-                
-                if properties_data is None:
-                    # 使用内置深度解析器解析属性数据
-                    properties_data = self._parse_object_properties(header_info)
-                    result['properties_source'] = result.get('properties_source', 'Python (fallback)')
-                    if csharp_error_message:
-                        properties_data['warning'] = f"C# 解析不可用，已回退到内置解析器: {csharp_error_message}"
-
-                result['properties'] = properties_data
             except Exception as e:
                 result['deep_parse_error'] = str(e)
         
         return result
-
-    def _parse_properties_with_csharp(self) -> Optional[Dict]:
-        """使用 C# 库解析属性数据（UAssetAPI）。"""
-        try:
-            from utils.uasset_csharp_bridge import UAssetCSharpBridge, get_default_uassetapi_dll_path
-        except Exception as e:
-            return {'error': f'无法加载 C# 解析器: {e}'}
-
-        dll_path = self.dll_path or os.environ.get('UASSETAPI_DLL') or get_default_uassetapi_dll_path()
-        bridge = UAssetCSharpBridge()
-        return bridge.parse_with_pythonnet(self.file_path, dll_path)
-
-    def _convert_csharp_properties(self, csharp_result: Dict) -> Dict:
-        """将 C# 解析结果转换为 UI 需要的结构。"""
-        objects = []
-        exports = csharp_result.get('exports', [])
-        for i, export in enumerate(exports):
-            objects.append({
-                'index': i,
-                'name': export.get('name', f'Export_{i}'),
-                'size': export.get('serial_size', 0),
-                'properties': export.get('properties', []),
-            })
-
-        return {
-            'object_count': len(objects),
-            'objects': objects,
-            'source': 'UAssetAPI',
-        }
 
     def _parse_header(self):
         """Back-compat wrapper for header."""
@@ -759,51 +706,6 @@ class UAssetParser:
             result['parse_errors'] = errors
         return result
 
-    def _parse_object_properties(self, header) -> Dict:
-        try:
-            deep_parser = UAssetDeepParser(self.data)
-            name_count = header.get('name_count', 0)
-            name_offset = header.get('name_offset', 0)
-            if name_offset > 0 and name_count > 0 and name_offset < len(self.data):
-                names, _ = self._read_name_entries(name_offset, name_count, limit=1000)
-                deep_parser.names = [entry.get('name', '') for entry in names]
-
-            export_count = header.get('export_count', 0)
-            export_offset = header.get('export_offset', 0)
-            objects = []
-            if export_offset and export_count:
-                offset = export_offset
-                for i in range(min(export_count, 20)):
-                    if offset + 72 > len(self.data):
-                        break
-                    deep_parser.pos = offset + 28
-                    serial_size = deep_parser.read_uint64()
-                    serial_offset = deep_parser.read_uint64()
-                    name_info = self._read_fname_at(offset + 16)
-                    if name_info:
-                        object_name_idx, object_name_instance, _ = name_info
-                        object_name = self._resolve_name(object_name_idx, object_name_instance)
-                    else:
-                        object_name = f'Export_{i}'
-                    if serial_offset > 0 and serial_size > 0 and serial_offset < len(self.data):
-                        properties = deep_parser.parse_object_properties(int(serial_offset), int(serial_size))
-                        if properties:
-                            objects.append({
-                                'index': i,
-                                'name': object_name,
-                                'offset': serial_offset,
-                                'size': serial_size,
-                                'properties': properties
-                            })
-                    offset += 72
-
-            return {
-                'object_count': len(objects),
-                'objects': objects
-            }
-        except Exception as e:
-            return {'error': f'属性解析失败: {str(e)}'}
-
     def _get_hex_preview(self, size=4096):
         """获取文件前N字节的十六进制预览"""
         preview_size = min(size, len(self.data))
@@ -837,8 +739,10 @@ class UAssetReaderTool(QWidget):
     def __init__(self):
         super().__init__()
         self.current_file = None
+        self.current_base_path = None
         self.parser_thread = None
         self.prefer_csharp = False
+        self.uasset_files = []
         self._setup_ui()
         self.setStyleSheet(MIKU_TOOL_STYLE)
         
@@ -869,12 +773,6 @@ class UAssetReaderTool(QWidget):
         self.btn_select_folder.clicked.connect(self._select_folder)
         btn_layout.addWidget(self.btn_select_folder)
         
-        self.btn_use_csharp = QPushButton("🔧 使用C#库解析")
-        self.btn_use_csharp.setMinimumHeight(40)
-        self.btn_use_csharp.setStyleSheet("QPushButton { background-color: #4CAF50; }")
-        self.btn_use_csharp.setToolTip("使用 UAssetAPI/FModel 等C#库进行完整解析")
-        self.btn_use_csharp.clicked.connect(self._use_csharp_parser)
-        btn_layout.addWidget(self.btn_use_csharp)
         
         file_layout.addLayout(btn_layout)
         
@@ -890,6 +788,17 @@ class UAssetReaderTool(QWidget):
         self.progress_bar = QProgressBar()
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
+
+        # UAsset list (folder preload)
+        self.uasset_list = QListWidget()
+        self.uasset_list.setVisible(False)
+        self.uasset_list.setFlow(QListView.LeftToRight)
+        self.uasset_list.setWrapping(False)
+        self.uasset_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.uasset_list.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.uasset_list.setFixedHeight(60)
+        self.uasset_list.itemSelectionChanged.connect(self._on_uasset_selection_changed)
+        layout.addWidget(self.uasset_list)
         
         # 结果显示区域（使用选项卡）
         self.tab_widget = QTabWidget()
@@ -908,19 +817,8 @@ class UAssetReaderTool(QWidget):
         self.tab_widget.addTab(self.tree_names, "📑 名称表")
         
         # 属性数据标签页（新增）
-        self.tree_properties = QTreeWidget()
-        self.tree_properties.setHeaderLabels(['对象/属性', '类型', '值'])
-        self.tree_properties.setAlternatingRowColors(True)
-        self.tree_properties.setColumnWidth(0, 250)
-        self.tree_properties.setColumnWidth(1, 150)
-        self.tab_widget.addTab(self.tree_properties, "🔧 UProperty 数据")
         
         # FModel JSON 查看器标签页（新增）
-        self.text_fmodel = QTextEdit()
-        self.text_fmodel.setReadOnly(True)
-        self.text_fmodel.setFont(QFont("Consolas", 9))
-        self.text_fmodel.setStyleSheet("QTextEdit { background-color: #1e1e1e; color: #d4d4d4; }")
-        self.tab_widget.addTab(self.text_fmodel, "📖 FModel JSON")
         
         # 十六进制预览标签页
         self.text_hex = QTextEdit()
@@ -941,15 +839,7 @@ class UAssetReaderTool(QWidget):
         # 底部按钮
         bottom_layout = QHBoxLayout()
         
-        self.btn_load_json = QPushButton("📖 打开FModel JSON")
-        self.btn_load_json.setToolTip("打开 FModel 导出的 JSON 文件")
-        self.btn_load_json.clicked.connect(self._load_fmodel_json)
-        bottom_layout.addWidget(self.btn_load_json)
         
-        self.btn_fmodel_guide = QPushButton("🚀 启动FModel")
-        self.btn_fmodel_guide.setToolTip("启动 FModel 工具（已内置）")
-        self.btn_fmodel_guide.clicked.connect(self._open_fmodel_download)
-        bottom_layout.addWidget(self.btn_fmodel_guide)
         
         bottom_layout.addStretch()
         
@@ -963,45 +853,72 @@ class UAssetReaderTool(QWidget):
         bottom_layout.addWidget(self.btn_clear)
         
         layout.addLayout(bottom_layout)
-        
+
     def _select_file(self):
-        """选择单个文件"""
+        """Select a single file."""
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "选择 UAsset 文件",
             "",
             "UAsset Files (*.uasset);;All Files (*.*)"
         )
-        
+
         if file_path:
+            self._clear_uasset_list()
             self._parse_file(file_path)
-    
+
     def _select_folder(self):
-        """选择文件夹批量扫描"""
+        """Select folder for batch scan."""
         folder_path = QFileDialog.getExistingDirectory(
             self,
             "选择包含 UAsset 文件的文件夹"
         )
-        
+
         if folder_path:
-            # 查找所有 .uasset 文件
-            uasset_files = list(Path(folder_path).rglob("*.uasset"))
-            
-            if not uasset_files:
-                QMessageBox.warning(self, "警告", "所选文件夹中未找到 .uasset 文件")
-                return
-            
-            # 显示找到的文件数量，让用户选择第一个
-            reply = QMessageBox.question(
-                self,
-                "找到文件",
-                f"找到 {len(uasset_files)} 个 .uasset 文件\n是否解析第一个文件？\n\n{uasset_files[0]}",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-            )
-            
-            if reply == QMessageBox.StandardButton.Yes:
-                self._parse_file(str(uasset_files[0]), base_path=folder_path)
-    
+            self._populate_uasset_list(folder_path)
+
+    def _populate_uasset_list(self, folder_path):
+        self.current_base_path = folder_path
+        self.uasset_files = sorted(Path(folder_path).rglob("*.uasset"))
+        self.uasset_list.blockSignals(True)
+        self.uasset_list.clear()
+        if not self.uasset_files:
+            self.uasset_list.setVisible(False)
+            self.label_current_file.setText("No .uasset files found in folder.")
+            QMessageBox.warning(self, "Warning", "No .uasset files found.")
+            self.uasset_list.blockSignals(False)
+            return
+        base_path = Path(folder_path)
+        for path in self.uasset_files:
+            try:
+                display_name = str(path.relative_to(base_path))
+            except ValueError:
+                display_name = str(path)
+            self.uasset_list.addItem(display_name)
+        self.uasset_list.blockSignals(False)
+        self.uasset_list.setVisible(True)
+        self.label_current_file.setText(
+            f"Loaded {len(self.uasset_files)} uasset files. Select one to parse."
+        )
+
+    def _clear_uasset_list(self):
+        self.uasset_files = []
+        self.current_base_path = None
+        self.uasset_list.blockSignals(True)
+        self.uasset_list.clear()
+        self.uasset_list.blockSignals(False)
+        self.uasset_list.setVisible(False)
+
+    def _on_uasset_selection_changed(self):
+        if not self.uasset_files:
+            return
+        if self.parser_thread and self.parser_thread.isRunning():
+            return
+        row = self.uasset_list.currentRow()
+        if row < 0 or row >= len(self.uasset_files):
+            return
+        self._parse_file(str(self.uasset_files[row]), base_path=self.current_base_path)
+
     def _parse_file(self, file_path, base_path=None, prefer_csharp: Optional[bool] = None, force_csharp: bool = False):
         """解析文件"""
         self.current_file = file_path
@@ -1034,6 +951,7 @@ class UAssetReaderTool(QWidget):
         self.btn_select_file.setEnabled(True)
         self.btn_select_folder.setEnabled(True)
         self.btn_export.setEnabled(True)
+        print(f"[UAssetReader] parse finished: {result.get('file_path', '')}")
         
         # 显示基本信息
         try:
@@ -1048,13 +966,12 @@ class UAssetReaderTool(QWidget):
         except Exception as e:
             self.tree_names.clear()
             QTreeWidgetItem(self.tree_names, ['错误', f"名称表显示失败: {e}", ''])
-        
-        # 显示属性数据
-        try:
-            self._display_properties(result.get('properties', {}))
-        except Exception as e:
-            self.tree_properties.clear()
-            QTreeWidgetItem(self.tree_properties, ['错误', f"属性显示失败: {e}", ''])
+            self._remove_tab_by_label("名称表")
+            print(f"[UAssetReader] name table display error: {e}")
+        else:
+            if 'error' in result.get('name_table', {}):
+                self._remove_tab_by_label("名称表")
+                print(f"[UAssetReader] name table error: {result['name_table'].get('error')}")
         
         # 显示十六进制预览
         self.text_hex.setText(result.get('raw_hex', ''))
@@ -1070,8 +987,15 @@ class UAssetReaderTool(QWidget):
         self.progress_bar.setVisible(False)
         self.btn_select_file.setEnabled(True)
         self.btn_select_folder.setEnabled(True)
+        print(f"[UAssetReader] parse error: {error_msg}")
         
         QMessageBox.critical(self, "解析错误", f"解析文件时出错：\n{error_msg}")
+
+    def _remove_tab_by_label(self, label_keyword: str):
+        """Remove a tab if its label contains the keyword."""
+        for i in range(self.tab_widget.count() - 1, -1, -1):
+            if label_keyword in self.tab_widget.tabText(i):
+                self.tab_widget.removeTab(i)
     
     def _display_info(self, result):
         """在树形控件中显示信息"""
@@ -1084,8 +1008,6 @@ class UAssetReaderTool(QWidget):
         QTreeWidgetItem(file_item, ['文件路径', result.get('file_path', '')])
         QTreeWidgetItem(file_item, ['相对路径', result.get('relative_path', '')])
         QTreeWidgetItem(file_item, ['文件大小', f"{result.get('file_size', 0):,} 字节"])
-        if result.get('properties_source'):
-            QTreeWidgetItem(file_item, ['Property Parser', result.get('properties_source')])
         if result.get('asset_type_hint'):
             QTreeWidgetItem(file_item, ['Asset Type (hint)', result.get('asset_type_hint')])
         
@@ -1178,61 +1100,6 @@ class UAssetReaderTool(QWidget):
                 ''
             ])
             hint.setForeground(1, QColor(255, 200, 0))
-    
-    def _display_properties(self, properties_data):
-        """显示对象属性数据"""
-        self.tree_properties.clear()
-        
-        if 'error' in properties_data:
-            error_item = QTreeWidgetItem(self.tree_properties, ['错误', properties_data['error'], ''])
-            error_item.setForeground(0, QColor(200, 0, 0))
-            return
-
-        source = properties_data.get('source')
-        if source:
-            source_item = QTreeWidgetItem(self.tree_properties, [f"Source: {source}", '', ''])
-            source_item.setForeground(0, QColor(0, 200, 255))
-        
-        warning = properties_data.get('warning')
-        if warning:
-            warning_item = QTreeWidgetItem(self.tree_properties, ['Warning', warning, ''])
-            warning_item.setForeground(0, QColor(255, 180, 0))
-        
-        objects = properties_data.get('objects', [])
-        
-        for obj in objects:
-            if 'error' in obj:
-                QTreeWidgetItem(self.tree_properties, [
-                    f"对象 #{obj.get('index', '?')}",
-                    f"<错误: {obj['error']}>",
-                    ''
-                ])
-                continue
-            
-            # 创建对象节点
-            obj_name = obj.get('name', '<未知>')
-            obj_size = obj.get('size', 0)
-            obj_item = QTreeWidgetItem(self.tree_properties, [
-                f"📦 {obj_name}",
-                f"对象",
-                f"大小: {obj_size:,} 字节"
-            ])
-            obj_item.setExpanded(True)
-            obj_item.setForeground(0, QColor(100, 200, 255))
-            
-            # 添加属性
-            properties = obj.get('properties', [])
-            for prop in properties:
-                self._add_property_item(obj_item, prop)
-        
-        # 添加统计信息
-        if objects:
-            summary = QTreeWidgetItem(self.tree_properties, [
-                '📊 统计',
-                f"解析了 {len(objects)} 个对象",
-                ''
-            ])
-            summary.setForeground(0, QColor(100, 255, 100))
     
     def _add_property_item(self, parent_item, prop):
         """递归添加属性项"""
@@ -1352,212 +1219,12 @@ class UAssetReaderTool(QWidget):
         """清空结果"""
         self.tree_info.clear()
         self.tree_names.clear()
-        self.tree_properties.clear()
         self.text_hex.clear()
         self.text_raw.clear()
-        self.text_fmodel.clear()
         self.label_current_file.setText("未选择文件")
         self.current_file = None
         self.btn_export.setEnabled(False)
     
-    def _load_fmodel_json(self):
-        """加载 FModel 导出的 JSON 文件"""
-        file_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "选择 FModel 导出的 JSON 文件",
-            "",
-            "JSON Files (*.json);;All Files (*.*)"
-        )
-        
-        if not file_path:
-            return
-            
-        try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            
-            self._display_fmodel_json(data, file_path)
-            
-            # 切换到 FModel JSON 标签页
-            for i in range(self.tab_widget.count()):
-                if "FModel JSON" in self.tab_widget.tabText(i):
-                    self.tab_widget.setCurrentIndex(i)
-                    break
-            
-        except Exception as e:
-            QMessageBox.critical(self, "错误", f"读取 JSON 文件失败:\n{e}")
-    
-    def _display_fmodel_json(self, data, file_path):
-        """显示 FModel JSON 数据"""
-        output = []
-        output.append("=" * 80)
-        output.append(f"文件: {Path(file_path).name}")
-        output.append("=" * 80)
-        output.append("")
-        
-        # 基本信息
-        if isinstance(data, dict):
-            output.append("📋 基本信息:")
-            for key in ['Name', 'Type', 'Class', 'Super', 'AssetObjectVersion', 'PackageFlags']:
-                if key in data:
-                    output.append(f"  {key}: {data[key]}")
-            output.append("")
-            
-            # 属性
-            if 'Properties' in data and data['Properties']:
-                props = data['Properties']
-                output.append(f"🔧 属性 ({len(props)} 个):")
-                output.append("")
-                
-                for prop in props:
-                    if isinstance(prop, dict):
-                        prop_name = prop.get('Name', 'Unknown')
-                        prop_type = prop.get('Type', 'Unknown')
-                        prop_value = prop.get('Value', 'N/A')
-                        
-                        output.append(f"  [{prop_type}] {prop_name}")
-                        
-                        # 格式化值的显示
-                        if isinstance(prop_value, dict):
-                            output.append(f"    = {{")
-                            for k, v in prop_value.items():
-                                output.append(f"        {k}: {v}")
-                            output.append(f"    }}")
-                        elif isinstance(prop_value, list):
-                            output.append(f"    = [{len(prop_value)} 项]")
-                            for idx, item in enumerate(prop_value[:5]):  # 只显示前5项
-                                output.append(f"        [{idx}] {item}")
-                            if len(prop_value) > 5:
-                                output.append(f"        ... 还有 {len(prop_value) - 5} 项")
-                        else:
-                            output.append(f"    = {prop_value}")
-                        output.append("")
-            else:
-                output.append("⚠ 未找到属性数据")
-                output.append("")
-            
-            # 导出数据
-            if 'Exports' in data and data['Exports']:
-                exports = data['Exports']
-                output.append(f"📦 导出 ({len(exports)} 个):")
-                for i, export in enumerate(exports[:10]):  # 只显示前10个
-                    if isinstance(export, dict):
-                        name = export.get('ObjectName', export.get('Name', f'Export_{i}'))
-                        exp_type = export.get('Type', export.get('ClassName', 'Unknown'))
-                        output.append(f"  [{i}] {name} ({exp_type})")
-                if len(exports) > 10:
-                    output.append(f"  ... 还有 {len(exports) - 10} 个")
-                output.append("")
-            
-            # 导入数据
-            if 'Imports' in data and data['Imports']:
-                imports = data['Imports']
-                output.append(f"📥 导入 ({len(imports)} 个):")
-                for i, imp in enumerate(imports[:10]):  # 只显示前10个
-                    if isinstance(imp, dict):
-                        name = imp.get('ObjectName', imp.get('Name', f'Import_{i}'))
-                        class_name = imp.get('ClassName', imp.get('ClassPackage', 'Unknown'))
-                        output.append(f"  [{i}] {name} (来自: {class_name})")
-                if len(imports) > 10:
-                    output.append(f"  ... 还有 {len(imports) - 10} 个")
-                output.append("")
-            
-            # 完整 JSON（美化）
-            output.append("-" * 80)
-            output.append("📄 完整数据 (JSON):")
-            output.append("-" * 80)
-            output.append(json.dumps(data, indent=2, ensure_ascii=False))
-        else:
-            output.append(json.dumps(data, indent=2, ensure_ascii=False))
-        
-        self.text_fmodel.setText('\n'.join(output))
-        self.label_current_file.setText(f"FModel JSON: {Path(file_path).name}")
-    
-    def _open_fmodel_download(self):
-        """启动 FModel 或打开下载页面"""
-        import subprocess
-        from pathlib import Path
-        
-        # 查找 FModel.exe
-        fmodel_paths = [
-            Path(__file__).parent.parent.parent / 'tools' / 'FModel' / 'FModel.exe',
-            Path.home() / 'Downloads' / 'FModel' / 'FModel.exe',
-            Path('C:/Program Files/FModel/FModel.exe'),
-        ]
-        
-        fmodel_exe = None
-        for path in fmodel_paths:
-            if path.exists():
-                fmodel_exe = path
-                break
-        
-        if fmodel_exe:
-            # 启动 FModel
-            try:
-                subprocess.Popen([str(fmodel_exe)], shell=True)
-                QMessageBox.information(
-                    self,
-                    "FModel 已启动",
-                    f"FModel 已启动！\n\n"
-                    f"位置: {fmodel_exe}\n\n"
-                    "使用步骤:\n"
-                    "1. Directory → Add Undetected Game\n"
-                    "2. 选择 UE 项目文件夹\n"
-                    "3. 右键 .uasset → Export Raw Data (.json)\n"
-                    "4. 回到此工具，点击 '📖 打开FModel JSON' 按钮"
-                )
-            except Exception as e:
-                QMessageBox.critical(self, "启动失败", f"无法启动 FModel:\n{e}")
-        else:
-            # 未找到，打开下载页
-            import webbrowser
-            webbrowser.open('https://fmodel.app/download')
-            
-            QMessageBox.information(
-                self,
-                "需要下载 FModel",
-                "未找到 FModel，已在浏览器中打开下载页\n\n"
-                "下载后请放到以下任一位置:\n"
-                f"1. {fmodel_paths[0]}\n"
-                f"2. {fmodel_paths[1]}\n\n"
-                "或者运行下载脚本:\n"
-                "python download_fmodel.py"
-            )
-    
-    def _show_csharp_guide(self):
-        """显示C#库集成指南"""
-        try:
-            from utils.uasset_csharp_bridge import UAssetCSharpBridge
-            
-            bridge = UAssetCSharpBridge()
-            guide = bridge.get_installation_guide()
-            
-            # 创建对话框
-            dialog = QMessageBox(self)
-            dialog.setWindowTitle("C# 库集成指南")
-            dialog.setText("使用主流 C# 库获取完整的 UProperty 支持")
-            dialog.setDetailedText(guide)
-            dialog.setIcon(QMessageBox.Icon.Information)
-            dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
-            
-            # 设置详细文本框大小
-            text_edit = dialog.findChild(QTextEdit)
-            if text_edit:
-                text_edit.setMinimumSize(700, 500)
-                text_edit.setFont(QFont("Consolas", 9))
-            
-            dialog.exec()
-        except Exception as e:
-            QMessageBox.warning(self, "错误", f"加载指南失败:\n{str(e)}")
-
-    def _use_csharp_parser(self):
-        """使用 C# 解析器重新解析当前文件。"""
-        if not self.current_file:
-            self._show_csharp_guide()
-            return
-        self._parse_file(self.current_file, prefer_csharp=True, force_csharp=True)
-
-
 if __name__ == "__main__":
     from PySide6.QtWidgets import QApplication
     import sys

@@ -197,16 +197,18 @@ MIKU_TOOL_STYLE = """
         padding: 5px;
     }
     QListWidget::item {
-        padding: 8px;
+        padding: 6px 10px;
         border-radius: 4px;
         margin: 2px;
+        min-height: 24px;
     }
     QListWidget::item:hover {
         background: rgba(0, 220, 255, 30);
     }
     QListWidget::item:selected {
-        background: rgba(0, 220, 255, 60);
-        border: 1px solid rgba(0, 240, 255, 120);
+        background: rgba(0, 220, 255, 45);
+        border: 1px solid rgba(0, 240, 255, 90);
+        padding: 6px 10px;
     }
     QTextEdit, QPlainTextEdit {
         background: rgba(15, 20, 28, 200);
@@ -268,43 +270,43 @@ MIKU_TOOL_STYLE = """
         background: rgba(0, 230, 255, 80);
     }
     QScrollBar:vertical {
-        background: rgba(15, 20, 30, 150);
-        width: 14px;
-        border-radius: 7px;
-        margin: 2px;
+        background: rgba(12, 16, 24, 160);
+        width: 10px;
+        border-radius: 5px;
+        margin: 3px;
     }
     QScrollBar::handle:vertical {
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 rgba(0, 255, 255, 180),
-            stop:1 rgba(255, 0, 255, 180));
-        border-radius: 6px;
+            stop:0 rgba(0, 220, 255, 170),
+            stop:1 rgba(80, 140, 255, 170));
+        border-radius: 5px;
         min-height: 30px;
     }
     QScrollBar::handle:vertical:hover {
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 rgba(0, 255, 255, 220),
-            stop:1 rgba(255, 0, 255, 220));
+            stop:0 rgba(0, 240, 255, 220),
+            stop:1 rgba(120, 170, 255, 220));
     }
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
         height: 0px;
     }
     QScrollBar:horizontal {
-        background: rgba(15, 20, 30, 150);
-        height: 14px;
-        border-radius: 7px;
-        margin: 2px;
+        background: rgba(12, 16, 24, 160);
+        height: 10px;
+        border-radius: 5px;
+        margin: 3px;
     }
     QScrollBar::handle:horizontal {
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-            stop:0 rgba(0, 255, 255, 180),
-            stop:1 rgba(255, 0, 255, 180));
-        border-radius: 6px;
+            stop:0 rgba(0, 220, 255, 170),
+            stop:1 rgba(80, 140, 255, 170));
+        border-radius: 5px;
         min-width: 30px;
     }
     QScrollBar::handle:horizontal:hover {
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-            stop:0 rgba(0, 255, 255, 220),
-            stop:1 rgba(255, 0, 255, 220));
+            stop:0 rgba(0, 240, 255, 220),
+            stop:1 rgba(120, 170, 255, 220));
     }
     QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
         width: 0px;
