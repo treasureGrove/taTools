@@ -41,7 +41,7 @@ class AIUpscaler:
         'UltraSharp': {'scale': 4},
         'DigitalArt': {'scale': 4},
     }
-    
+
     def __init__(self, model_name='RealESRGAN_x4plus'):
         """
         初始化AI放大器
@@ -104,15 +104,15 @@ class AIUpscaler:
                 from realesrgan import RealESRGANer
                 import torch
             except ImportError as ie:
-                print(f"⚠ AI库未安装: {ie}")
-                print("  将使用传统插值方法（质量较低）")
-                self.model = None
-                return True  # 允许继续，使用传统方法
+                raise ImportError(
+                    f"AI ?????: {ie}\n"
+                    "???: pip install realesrgan basicsr"
+                )
             
             # 检测设备
             self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
             
-            # 模型配置 - Upscayl支持的所有模型
+            # 模型配置 - Real-ESRGAN 模型
             model_configs = {
                 # 通用模型
                 'RealESRGAN_x4plus': {
@@ -240,37 +240,33 @@ class AIUpscaler:
             )
         except Exception as e:
             raise Exception(f"模型初始化失败: {str(e)}")
-    
+
     def _find_model_file(self, relative_path):
         """
-        查找模型文件，支持多种路径
-        
-        参数:
-            relative_path: 相对路径
-        
-        返回:
-            模型文件的绝对路径，或None
+        ?????????????
+
+        ??:
+            relative_path: ????
+
+        ??:
+            ??????????? None
         """
-        # 尝试多种路径
         paths_to_try = [
-            # 1. 使用get_resource_path（支持打包）
+            # 1. ?? get_resource_path (????)
             get_resource_path(relative_path),
-            # 2. 当前工作目录
+            # 2. ??????
             os.path.join(os.getcwd(), relative_path),
-            # 3. 脚本所在目录
-            os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', relative_path),
-            # 4. 用户主目录下的模型目录
-            os.path.join(os.path.expanduser('~'), '.tatools', relative_path),
-            # 5. exe所在目录
-            os.path.join(os.path.dirname(sys.executable), relative_path) if getattr(sys, 'frozen', False) else None,
+            # 3. ??????
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", relative_path),
+            # 4. exe ????
+            os.path.join(os.path.dirname(sys.executable), relative_path) if getattr(sys, "frozen", False) else None,
         ]
-        
+
         for path in paths_to_try:
             if path and os.path.exists(path):
                 return path
-        
+
         return None
-    
     def upscale(self, image):
         """
         AI放大图像
@@ -287,7 +283,7 @@ class AIUpscaler:
         
         # 如果模型仍然为 None，使用传统方法
         if self.model is None:
-            return self._traditional_upscale(image)
+            raise RuntimeError("AI?????????????????")
         
         try:
             # 转换为numpy数组
@@ -319,8 +315,7 @@ class AIUpscaler:
             return Image.fromarray(output_rgb)
             
         except Exception as e:
-            print(f"⚠ AI放大失败，使用传统方法: {e}")
-            return self._traditional_upscale(image)
+            raise Exception(f"AI????: {e}")
     
     def _traditional_upscale(self, image):
         """传统插值放大（降级方案）"""
@@ -420,7 +415,7 @@ class AIUpscaler:
     def download_models_info():
         """获取模型下载信息"""
         return """
-Upscayl AI模型下载指南
+AI模型下载指南
 ======================
 
 官方下载地址:
@@ -429,9 +424,6 @@ Upscayl AI模型下载指南
 1. Real-ESRGAN官方:
    https://github.com/xinntao/Real-ESRGAN/releases
    
-2. Upscayl模型库:
-   https://github.com/upscayl/upscayl/wiki/Models
-
 模型说明:
 ---------
 
@@ -540,8 +532,7 @@ class LightweightAIUpscaler:
             return True
             
         except Exception as e:
-            print(f"轻量级AI模型加载失败，将使用传统方法: {str(e)}")
-            return False
+            raise Exception(f"AI????: {e}")
     
     def upscale(self, image):
         """
@@ -579,4 +570,4 @@ class LightweightAIUpscaler:
             return Image.fromarray(result_rgb)
             
         except Exception as e:
-            raise Exception(f"图像放大失败: {str(e)}")
+            raise Exception(f"AI????: {e}")

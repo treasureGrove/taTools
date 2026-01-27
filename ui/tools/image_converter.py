@@ -311,34 +311,21 @@ class ImageConverterWorker(QThread):
             if self.ai_model and self.ai_model != 'None':
                 print(f"  - 开始初始化AI模型: {self.ai_model}")
                 if self.ai_upscaler is None:
-                    # 初始化AI放大器
-                    try:
-                        # 所有Real-ESRGAN模型
-                        print(f"  - 正在初始化AIUpscaler...")
-                        self.ai_upscaler = AIUpscaler(self.ai_model)
-                        self.ai_upscaler.initialize()
-                        print(f"  - AI模型初始化成功")
-                    except Exception as e:
-                        print(f"  - AI模型初始化失败: {e}，使用传统方法")
-                        import traceback
-                        traceback.print_exc()
-                        self.ai_upscaler = None
+                    # 初始化AI放大器（不降级）
+                    print(f"  - 正在初始化AIUpscaler...")
+                    self.ai_upscaler = AIUpscaler(self.ai_model)
+                    self.ai_upscaler.initialize()
+                    print(f"  - AI模型初始化成功")
                 
-                if self.ai_upscaler:
-                    try:
-                        print(f"  - 正在调用AI放大...")
-                        # AI放大后，可能需要调整到目标尺寸
-                        upscaled_img = self.ai_upscaler.upscale(img)
-                        print(f"  - AI放大完成: {img.size} -> {upscaled_img.size}")
-                        # 如果AI放大后的尺寸不等于目标尺寸，再次调整
-                        if upscaled_img.size != (new_width, new_height):
-                            print(f"  - 调整到目标尺寸: {upscaled_img.size} -> ({new_width}, {new_height})")
-                            return upscaled_img.resize((new_width, new_height), Image.LANCZOS)
-                        return upscaled_img
-                    except Exception as e:
-                        print(f"  - AI放大失败: {e}，使用传统方法")
-                        import traceback
-                        traceback.print_exc()
+                print(f"  - 正在调用AI放大...")
+                # AI放大后，可能需要调整到目标尺寸
+                upscaled_img = self.ai_upscaler.upscale(img)
+                print(f"  - AI放大完成: {img.size} -> {upscaled_img.size}")
+                # 如果AI放大后的尺寸不等于目标尺寸，再次调整
+                if upscaled_img.size != (new_width, new_height):
+                    print(f"  - 调整到目标尺寸: {upscaled_img.size} -> ({new_width}, {new_height})")
+                    return upscaled_img.resize((new_width, new_height), Image.LANCZOS)
+                return upscaled_img
             
             # 传统放大方法
             if self.upscale_method == 'Lanczos':
@@ -369,6 +356,9 @@ class ImageConverterWorker(QThread):
                 new_height = int(img.height * self.upscale_factor)
             return img.resize((new_width, new_height), Image.LANCZOS)
     
+        except Exception as e:
+            raise Exception(f"??????: {e}")
+
     def save_as_dds(self, img, output_path):
         """保存为DDS格式"""
         # DDS格式需要特殊库支持，这里使用基础方法

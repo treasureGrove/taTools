@@ -30,14 +30,12 @@ def _attach_debug_console():
 
 
 def main():
-    # 当为打包后可执行文件时，尝试附加控制台用于调试
+    #development
     if getattr(sys, 'frozen', False) and os.name == 'nt':
         _attach_debug_console()
 
-    # 创建应用
     app = QApplication(sys.argv)
 
-    # 创建并显示主窗口
     window = MikuMainWindow()
     window.show()
 
