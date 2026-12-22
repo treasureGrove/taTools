@@ -136,7 +136,7 @@ APP_VERSION = '1.0.0'
 
 ## 📄 许可证
 
-见 [LICENSE](LICENSE)
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE)
 
 ---
 
